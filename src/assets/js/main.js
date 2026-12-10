@@ -226,6 +226,7 @@
     let stripe = null; let card = null;
     const cardErr = wiz.querySelector('[data-card-err]');
     const setCardErr = (m) => { if (cardErr) { cardErr.textContent = m || ''; cardErr.hidden = !m; } };
+    const showCardErr = (m) => { setCardErr(m); wiz.querySelector('[data-card]')?.classList.add('is-invalid'); wiz.querySelector('[data-card]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { card && card.focus(); } catch (x) { /* ignore */ } };
     const initPay = () => {
       if (!payKey || card) return;
       if (!window.Stripe) { setTimeout(() => { if (!window.Stripe) setCardErr('The payment form is still loading. If it doesn’t appear, refresh the page or call us to book.'); else initPay(); }, 2500); return; }
@@ -233,7 +234,7 @@
       const cs = getComputedStyle(document.body);
       card = stripe.elements().create('card', { hidePostalCode: false, style: { base: { fontSize: '16px', color: cs.color, fontFamily: '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', '::placeholder': { color: '#8A928D' } }, invalid: { color: '#B3261E' } } });
       card.mount(wiz.querySelector('[data-card]'));
-      card.on('change', (ev) => setCardErr(ev.error ? ev.error.message : ''));
+      card.on('change', (ev) => { setCardErr(ev.error ? ev.error.message : ''); if (!ev.error) wiz.querySelector('[data-card]')?.classList.remove('is-invalid'); });
       setCardErr('');
     };
     if (payKey) { if (document.readyState === 'complete') initPay(); else window.addEventListener('load', initPay); }
@@ -260,7 +261,7 @@
       if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
       panels[n - 1].querySelector('legend')?.focus?.();
     };
-    const err = (n, msg) => { const e = wiz.querySelector(`[data-err="${n}"]`); e.textContent = msg; e.hidden = !msg; };
+    const err = (n, msg) => { const e = wiz.querySelector(`[data-err="${n}"]`); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     const validate = (n) => {
       if (n === 1) {
         const t = wiz.querySelector('input[name="requested_time"]:checked');
@@ -312,7 +313,7 @@
       const fail = (msg) => { btn.disabled = false; btn.textContent = label; err(3, msg); };
       try {
         const pm = await stripe.createPaymentMethod({ type: 'card', card, billing_details: { name: `${v('first_name')} ${v('last_name')}`.trim(), email: v('email'), phone: v('phone') } });
-        if (pm.error || !pm.paymentMethod) { btn.disabled = false; btn.textContent = label; setCardErr(pm.error?.message || 'Please check your card details.'); return; }
+        if (pm.error || !pm.paymentMethod) { btn.disabled = false; btn.textContent = label; showCardErr(pm.error?.message || 'Please check your card details.'); return; }
         const mins = Number(wiz.dataset.payMinutes) || 15;
         const body = {
           from_time: slot.start.toISOString(),

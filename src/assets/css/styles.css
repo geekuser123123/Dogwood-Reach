@@ -800,3 +800,6 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; }
 .wiz__done-icon { width: 48px; height: 48px; color: var(--palm); margin: 0 auto .8rem; }
 .wiz__done h3 { margin-bottom: .6rem; }
 .wiz__done p { margin: .35rem auto 0; max-width: 46ch; }
+.card-el.is-invalid { border-color: #B3261E; box-shadow: 0 0 0 3px #FBE6E1; }
+.paybox__err:not([hidden]) { padding: .55rem .8rem; border-radius: var(--r); background: #FBE6E1; }
+.field--check input[aria-invalid="true"] { outline: 2px solid #B3261E; outline-offset: 2px; }
