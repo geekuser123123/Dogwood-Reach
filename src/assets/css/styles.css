@@ -785,3 +785,18 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; }
 .vhero__lead { color: #EEF3EF; }
 
 .slots__note { grid-column: 1 / -1; margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: var(--r); color: var(--text-soft); font-size: .92rem; }
+
+/* Clarity Session — card payment + confirmation */
+.paybox--card { align-items: flex-start; border-style: solid; background: var(--white, #fff); }
+.paybox__body { flex: 1; min-width: 0; }
+.paybox__label { display: block; margin: .6rem 0 .4rem; font-weight: 700; font-size: .9rem; color: var(--ink); }
+.card-el { padding: .95rem 1rem; border: 1.5px solid var(--line); border-radius: var(--r); background: #fff; min-height: 50px; }
+.card-el.StripeElement--focus { border-color: var(--palm); box-shadow: 0 0 0 3px var(--palm-50); }
+.card-el.StripeElement--invalid { border-color: #B3261E; }
+.paybox__err { margin: .5rem 0 0; color: #B3261E; font-weight: 700; font-size: .9rem; }
+.paybox .paybox__note { margin: .8rem 0 0; font-size: .95rem; color: var(--ink); }
+.paybox .paybox__fine { margin: .3rem 0 0; font-size: .82rem; }
+.wiz__done { padding: 2rem 1.5rem; text-align: center; outline: none; }
+.wiz__done-icon { width: 48px; height: 48px; color: var(--palm); margin: 0 auto .8rem; }
+.wiz__done h3 { margin-bottom: .6rem; }
+.wiz__done p { margin: .35rem auto 0; max-width: 46ch; }

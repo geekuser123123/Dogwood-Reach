@@ -92,7 +92,15 @@ export default {
     minutes: 15,
     host: 'Session led by a licensed attorney', // owner asked to show the role, not a name
     guarantee: 'Full refund if you’re not satisfied.',
-    bookingWebhookUrl: null, // n8n webhook for session requests (https), or null
+    // n8n workflow "Clarity Session - Dogwood Reach (GHL)": books the GHL appointment, charges the card, sends emails.
+    // Live once that workflow is imported into n8n and set Active.
+    bookingWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-clarity-ghl',
+    // Card payment (Stripe Elements). Payments go to the Roth Academy Stripe account; the page says so under the card field.
+    payment: {
+      stripePublishableKey: 'pk_live_51UI6jT2eiso8i6zsDPPGW72Fkv3WuLxmNuhVmSulZSfksut4TlmHARwr5z2MybVM7RtuxtZR4bAUCdIpGMPPiIyN005Ld2TTyN', // public key, safe in the page
+      amountCents: 12500, // $125.00 — the workflow charges this fixed amount
+      processorName: 'Roth Academy', // the name that charges the card
+    },
     /**
      * Live availability — n8n workflow "Check Slots GHL" (Webhook path: get-slots-ghl).
      * Production URL, e.g. https://<your-n8n-host>/webhook/get-slots-ghl. null = fixed weekday times.

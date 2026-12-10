@@ -15,6 +15,10 @@ const SLOTS_URL = (() => {
   return u;
 })();
 
+const PAY = S.payment && S.payment.stripePublishableKey && BOOK_URL ? S.payment : null;
+if (PAY && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(PAY.stripePublishableKey)) throw new Error('session.payment.stripePublishableKey must be a Stripe publishable key');
+const payAmount = () => (PAY ? `$${(PAY.amountCents / 100).toFixed(2)}` : '');
+
 const len = () => (S.minutes ? `${esc(S.minutes)}-minute` : ph(null, 'Clarity Session length (minutes)'));
 const price = () => ph(S.price, 'Clarity Session price');
 
@@ -40,7 +44,7 @@ const faqs = [
 
 /** Front-end booking wizard: 1) date & time, 2) details, 3) review. No payment processing. */
 function wizard() {
-  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}" data-slots-src-tz="${esc(S.slotsSourceTimeZone || S.slotsTimeZone || 'America/New_York')}" data-slots-window="${esc((S.slotsWindow || ['00:00', '23:59']).join('-'))}"` : ''}${Array.isArray(S.openDays) ? ` data-open-days="${S.openDays.map(Number).filter((n) => n >= 0 && n <= 6).join(',')}"` : ''}>
+  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}" data-slots-src-tz="${esc(S.slotsSourceTimeZone || S.slotsTimeZone || 'America/New_York')}" data-slots-window="${esc((S.slotsWindow || ['00:00', '23:59']).join('-'))}"` : ''}${Array.isArray(S.openDays) ? ` data-open-days="${S.openDays.map(Number).filter((n) => n >= 0 && n <= 6).join(',')}"` : ''}${PAY ? ` data-pay-key="${esc(PAY.stripePublishableKey)}" data-pay-amount="${Number(PAY.amountCents)}" data-pay-minutes="${Number(S.minutes) || 15}" data-pay-processor="${esc(PAY.processorName)}" data-business="${esc(B.publicName)}"` : ''}>
   <input type="hidden" name="form_name" value="clarity-session">
   <input type="hidden" name="business" value="${esc(B.publicName)}">
   <input type="hidden" name="site" value="${SITE}/">
@@ -51,7 +55,7 @@ function wizard() {
   <ol class="wiz__steps" aria-label="Booking steps">
     <li class="is-current" data-step-tab="1"><span>1</span>Date &amp; time</li>
     <li data-step-tab="2"><span>2</span>Your details</li>
-    <li data-step-tab="3"><span>3</span>Review</li>
+    <li data-step-tab="3"><span>3</span>${PAY ? 'Review &amp; pay' : 'Review'}</li>
   </ol>
 
   <fieldset class="wiz__panel" data-step="1">
@@ -67,7 +71,7 @@ function wizard() {
         <div class="slots__grid" data-slots role="radiogroup" aria-label="Available times"></div>
       </div>
     </div>
-    <p class="wiz__hint">Times shown in ${esc(B.timeZoneLabel)}. Your request isn’t final until we confirm it with you.</p>
+    <p class="wiz__hint">Times shown in ${esc(B.timeZoneLabel)}. ${PAY ? 'Your time is reserved as soon as your payment goes through.' : 'Your request isn’t final until we confirm it with you.'}</p>
     <div class="wiz__err" role="alert" data-err="1" hidden></div>
     <div class="wiz__actions"><span></span><button type="button" class="btn btn--ink" data-next>Continue</button></div>
   </fieldset>
@@ -88,20 +92,38 @@ function wizard() {
   </fieldset>
 
   <fieldset class="wiz__panel" data-step="3" hidden>
-    <legend class="wiz__legend">Review your request</legend>
+    <legend class="wiz__legend">${PAY ? 'Review &amp; pay' : 'Review your request'}</legend>
     <dl class="review" data-review></dl>
-    <div class="paybox">
+    ${PAY ? `<div class="paybox paybox--card">
+      ${icon('shield', 'paybox__icon')}
+      <div class="paybox__body"><p class="paybox__h">Session fee: ${payAmount()}</p>
+        <label class="paybox__label" for="s-card">Card details</label>
+        <div class="card-el" id="s-card" data-card></div>
+        <p class="paybox__err" role="alert" data-card-err hidden></p>
+        <p class="paybox__note">Your card will be charged <strong>${payAmount()}</strong> by <strong>${esc(PAY.processorName)}</strong>, our payment processor.</p>
+        <p class="paybox__fine">Payments are encrypted and handled by Stripe — we never see or store your card number.</p>
+      </div>
+    </div>` : `<div class="paybox">
       ${icon('shield', 'paybox__icon')}
       <div><p class="paybox__h">Session fee: ${price()}</p><p>Online payment isn’t connected yet. We’ll confirm your time and how to pay when we contact you.</p></div>
-    </div>
-    <div class="field field--check"><input id="s-consent" name="consent" type="checkbox" value="yes" required data-label="Consent"><label for="s-consent">I agree that ${esc(B.publicName)} may contact me about this request. I understand ${esc(B.publicName)} provides education and administrative support, not individualized investment, legal or tax advice, and I’ve read the <a href="/privacy-policy/">Privacy Policy</a> and <a href="/terms/">Terms</a>. <span aria-hidden="true">*</span></label></div>
+    </div>`}
+    <div class="field field--check"><input id="s-consent" name="consent" type="checkbox" value="yes" required data-label="Consent"><label for="s-consent">I agree that ${esc(B.publicName)} may contact me about this ${PAY ? 'booking' : 'request'}. I understand ${esc(B.publicName)} provides education and administrative support, not individualized investment, legal or tax advice, and I’ve read the <a href="/privacy-policy/">Privacy Policy</a> and <a href="/terms/">Terms</a>. <span aria-hidden="true">*</span></label></div>
     <div class="wiz__err" role="alert" data-err="3" hidden></div>
-    <div class="wiz__actions"><button type="button" class="btn btn--ghost" data-back>Back</button><button type="submit" class="btn btn--mango btn--lg">Request this time</button></div>
+    <div class="wiz__actions"><button type="button" class="btn btn--ghost" data-back>Back</button><button type="submit" class="btn btn--mango btn--lg" data-submit>${PAY ? `Pay ${payAmount()} &amp; book` : 'Request this time'}</button></div>
   </fieldset>
+
+  <div class="wiz__done" data-wiz-done tabindex="-1" hidden>
+    ${icon('check', 'wiz__done-icon')}
+    <h3>You’re booked.</h3>
+    <p data-done-when></p>
+    <p>A confirmation email is on its way to <strong data-done-email></strong>${PAY ? `. Your card was charged ${payAmount()} by ${esc(PAY.processorName)}, our payment processor` : ''}.</p>
+    <p>Need to change anything? Use the links in your email or call ${phoneHtml()}.</p>
+  </div>
 
   <div class="wiz__off" data-wiz-off hidden>
     <p><strong>Online booking isn’t connected yet.</strong> Please call ${phoneHtml()} (Mon–Fri, 9:00 AM – 5:00 PM) and we’ll book your session right away.</p>
   </div>
+  ${PAY ? '<script src="https://js.stripe.com/v3/" async></script>' : ''}
   <noscript><p class="wiz__off">The booking calendar needs JavaScript. Please call ${phoneHtml()} to book your session.</p></noscript>
 </form>`;
 }

@@ -77,3 +77,21 @@ and needs **no workflow changes**:
 
 **Check in the workflow:**
 - The Webhook node must allow the site's origin (CORS "Allowed Origins": `*` or the site URL).
+
+## Clarity Session — booking + card payment
+
+`session.bookingWebhookUrl` points to this site's own n8n workflow
+**"Clarity Session - <Site> (GHL)"** (a rebranded copy of the Roth Academy booking
+workflow; Meta pixel nodes removed). Import it, check the credentials (GHL, Stripe Live,
+Tape, Gmail), and set it **Active**. Until then, payment attempts show an error and
+nothing is charged.
+
+On "Pay & book" the page creates a Stripe PaymentMethod with
+`session.payment.stripePublishableKey` (the Roth Academy Stripe account) and POSTs:
+`{ from_time, to_time (ISO, slot start + session minutes), timezone, site, customer_details:
+{ first_name, last_name, email, phone (E.164), description, selected_slot, amount, payment_method_id },
+attribution: { last_touch: { landing_url, utm_* } } }`.
+The workflow creates the GHL appointment, charges a fixed $125.00, confirms it and emails
+the client and the attorney. Replies: `{ success: true }`, `{ success: false, error_code:
+"SLOT_UNAVAILABLE" }` (sent back to step 1) or `{ success: false, message }` (card error).
+The page says: "Your card will be charged $125.00 by Roth Academy, our payment processor."

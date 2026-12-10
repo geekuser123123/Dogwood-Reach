@@ -171,6 +171,7 @@
     };
     const toMin = (t) => { const m = String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); return m ? ((+m[1] % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0)) * 60 + +m[2] : 9999; };
     const note = (text) => { const p = document.createElement('p'); p.className = 'slots__note'; p.textContent = text; slotsEl.appendChild(p); };
+    let srcOf = {}; // shown time -> time in srcTz, as returned by the slots webhook
     const drawSlots = (list) => {
       slotsEl.innerHTML = '';
       list.forEach((t) => {
@@ -185,7 +186,7 @@
       slotsEl.innerHTML = '';
       if (!picked) return;
       slotsH.textContent = fmtLong(picked);
-      if (!slotsUrl) { drawSlots(SLOTS); return; }
+      if (!slotsUrl) { srcOf = {}; SLOTS.forEach((t) => { srcOf[t] = t; }); drawSlots(SLOTS); return; }
       const id = ++slotsReq;
       note('Checking available times…');
       slotsEl.setAttribute('aria-busy', 'true');
@@ -201,8 +202,10 @@
         if (!res.ok) throw new Error(res.status);
         let data = await res.json();
         if (Array.isArray(data)) data = data[0] || {};
-        const list = [...new Set((data.availableSlots || []).map((t) => shiftTime(String(t), shift)))].sort((a, b) => toMin(a) - toMin(b));
+        const fresh = {}; (data.availableSlots || []).forEach((t) => { fresh[shiftTime(String(t), shift)] = String(t); });
+        const list = [...new Set(Object.keys(fresh))].sort((a, b) => toMin(a) - toMin(b));
         if (id !== slotsReq) return;
+        srcOf = fresh;
         slotsEl.removeAttribute('aria-busy');
         if (!list.length) { slotsEl.innerHTML = ''; note('No open times this day — please choose another day.'); return; }
         drawSlots(list);
@@ -218,12 +221,41 @@
     wiz.querySelector('[data-cal-next]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
     renderCal();
 
+    // Card payment (Stripe Elements) — only when the page is configured with a publishable key.
+    const payKey = wiz.dataset.payKey || '';
+    let stripe = null; let card = null;
+    const cardErr = wiz.querySelector('[data-card-err]');
+    const setCardErr = (m) => { if (cardErr) { cardErr.textContent = m || ''; cardErr.hidden = !m; } };
+    const initPay = () => {
+      if (!payKey || card) return;
+      if (!window.Stripe) { setTimeout(() => { if (!window.Stripe) setCardErr('The payment form is still loading. If it doesn’t appear, refresh the page or call us to book.'); else initPay(); }, 2500); return; }
+      stripe = window.Stripe(payKey);
+      const cs = getComputedStyle(document.body);
+      card = stripe.elements().create('card', { hidePostalCode: false, style: { base: { fontSize: '16px', color: cs.color, fontFamily: '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', '::placeholder': { color: '#8A928D' } }, invalid: { color: '#B3261E' } } });
+      card.mount(wiz.querySelector('[data-card]'));
+      card.on('change', (ev) => setCardErr(ev.error ? ev.error.message : ''));
+      setCardErr('');
+    };
+    if (payKey) { if (document.readyState === 'complete') initPay(); else window.addEventListener('load', initPay); }
+    const slotStart = () => {
+      const shown = wiz.querySelector('input[name="requested_time"]:checked')?.value || '';
+      const src = srcOf[shown] || shown;
+      const m = src.match(/(\d{1,2}):(\d{2})\s*([AP]M)/i);
+      if (!picked || !m) return null;
+      const h = (+m[1] % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+      const ymd = `${picked.getFullYear()}-${pad(picked.getMonth() + 1)}-${pad(picked.getDate())}`;
+      const start = new Date(`${ymd}T${pad(h)}:${m[2]}:00${tzOffset(new Date(`${ymd}T12:00:00Z`), srcTz)}`);
+      return isNaN(start) ? null : { start, shown };
+    };
+    const e164 = (v) => { const plus = v.trim().startsWith('+'); const d = v.replace(/\D/g, ''); return plus ? '+' + d : d.length === 10 ? '+1' + d : d ? '+' + d : ''; };
+    const utm = () => { const q = new URLSearchParams(location.search); const o = { landing_url: location.href, referrer: document.referrer || '' }; ['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'].forEach((k) => { if (q.get(k)) o[k] = q.get(k); }); return o; };
+
     let step = 1;
     const show = (n) => {
       step = n;
       panels.forEach((p) => { p.hidden = Number(p.dataset.step) !== n; });
       tabs.forEach((t) => { const k = Number(t.dataset.stepTab); t.classList.toggle('is-current', k === n); t.classList.toggle('is-done', k < n); });
-      if (n === 3) fillReview();
+      if (n === 3) { fillReview(); initPay(); }
       const top = wiz.getBoundingClientRect().top + window.scrollY - 120;
       if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
       panels[n - 1].querySelector('legend')?.focus?.();
@@ -264,7 +296,60 @@
         const off = wiz.querySelector('[data-wiz-off]'); off.hidden = false; off.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-      const btn = wiz.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Sending…';
+      if (!payKey) { const btn = wiz.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Sending…'; return; }
+      e.preventDefault();
+      if (wiz.querySelector('[name="company_website"]')?.value) return; // spam trap
+      payAndBook();
     });
+    const payAndBook = async () => {
+      const btn = wiz.querySelector('[data-submit]'); const label = btn.textContent;
+      const v = (n) => (wiz.querySelector(`[name="${n}"]`)?.value || '').trim();
+      const slot = slotStart();
+      if (!slot) { show(1); err(1, 'Please choose a day and time again.'); return; }
+      if (!stripe || !card) { initPay(); err(3, 'The payment form is still loading — please try again in a moment.'); return; }
+      err(3, ''); setCardErr('');
+      btn.disabled = true; btn.textContent = 'Processing payment…';
+      const fail = (msg) => { btn.disabled = false; btn.textContent = label; err(3, msg); };
+      try {
+        const pm = await stripe.createPaymentMethod({ type: 'card', card, billing_details: { name: `${v('first_name')} ${v('last_name')}`.trim(), email: v('email'), phone: v('phone') } });
+        if (pm.error || !pm.paymentMethod) { btn.disabled = false; btn.textContent = label; setCardErr(pm.error?.message || 'Please check your card details.'); return; }
+        const mins = Number(wiz.dataset.payMinutes) || 15;
+        const body = {
+          from_time: slot.start.toISOString(),
+          to_time: new Date(slot.start.getTime() + mins * 60000).toISOString(),
+          timezone: srcTz,
+          site: wiz.dataset.business || '',
+          customer_details: {
+            first_name: v('first_name'), last_name: v('last_name'), email: v('email'), phone: e164(v('phone')),
+            description: v('message'), selected_slot: `${outDate.value} ${slot.shown} (${slotsTz})`,
+            amount: Number(wiz.dataset.payAmount) || 0, payment_method_id: pm.paymentMethod.id, payment_method: 'stripe_card',
+          },
+          attribution: { last_touch: utm() },
+        };
+        const res = await fetch(wiz.getAttribute('action'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error('server');
+        let data = await res.json().catch(() => ({}));
+        if (Array.isArray(data)) data = data[0] || {};
+        if (data.success === true || data.confirmed === true || data.status === 'success') {
+          panels.forEach((pp) => { pp.hidden = true; });
+          wiz.querySelector('.wiz__steps').style.display = 'none';
+          const done = wiz.querySelector('[data-wiz-done]');
+          done.querySelector('[data-done-when]').textContent = `${outDate.value} at ${slot.shown} (${(wiz.querySelector('.wiz__hint')?.textContent.match(/in ([^.]+)\./) || [])[1] || slotsTz}).`;
+          done.querySelector('[data-done-email]').textContent = v('email');
+          done.hidden = false; done.focus(); done.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        const msg = String(data.message || '');
+        if (data.error_code === 'SLOT_UNAVAILABLE' || /slot|booked|unavailable|taken/i.test(msg)) {
+          btn.disabled = false; btn.textContent = label;
+          show(1); renderSlots(); err(1, 'Sorry — that time was just taken. Your card wasn’t charged. Please pick another time.');
+          return;
+        }
+        fail(msg ? (/charged/i.test(msg) ? msg : `${msg} Your card wasn’t charged.`) : 'We couldn’t complete your payment. Please check your card details or try another card.');
+      } catch (ex) {
+        const tel = document.querySelector('a[href^="tel:"]');
+        fail(`We couldn’t complete your booking right now. Please try again${tel ? ` or call ${tel.textContent.trim()}` : ''}.`);
+      }
+    };
   }
 })();

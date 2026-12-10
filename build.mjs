@@ -31,10 +31,20 @@ await cp(join(root, 'src/static'), out, { recursive: true });
 {
   const hp = join(out, '_headers');
   const formOrigin = cfg.form.webhookUrl ? new URL(cfg.form.webhookUrl).origin : '';
-  const slotsOrigin = cfg.session?.slotsWebhookUrl ? new URL(cfg.session.slotsWebhookUrl).origin : '';
-  await writeFile(hp, (await readFile(hp, 'utf8'))
+  const S = cfg.session || {};
+  const bookUrl = S.bookingWebhookUrl || cfg.form.webhookUrl;
+  const pay = !!(S.payment && S.payment.stripePublishableKey && bookUrl);
+  const connect = [...new Set([S.slotsWebhookUrl, bookUrl].filter(Boolean).map((u) => new URL(u).origin))];
+  if (pay) connect.push('https://api.stripe.com');
+  let csp = (await readFile(hp, 'utf8'))
     .replace(' __FORM_ORIGIN__', formOrigin ? ' ' + formOrigin : '')
-    .replace("connect-src 'self' https://plausible.io", "connect-src 'self' https://plausible.io" + (slotsOrigin ? ' ' + slotsOrigin : '')));
+    .replace("connect-src 'self' https://plausible.io", "connect-src 'self' https://plausible.io" + (connect.length ? ' ' + connect.join(' ') : ''));
+  // Stripe Elements (card field) for the Clarity Session payment step.
+  if (pay) csp = csp
+    .replace("script-src 'self' https://plausible.io", "script-src 'self' https://plausible.io https://js.stripe.com")
+    .replace('frame-src https://www.google.com', 'frame-src https://www.google.com https://js.stripe.com https://hooks.stripe.com')
+    .replace("img-src 'self' data:", "img-src 'self' data: https://*.stripe.com");
+  await writeFile(hp, csp);
 }
 
 const h = createHash('sha256');
