@@ -26,7 +26,7 @@ const TOPICS = [
 
 const faqs = [
   { q: `What happens in a ${S.name}?`, a: `<p>You tell us about your business, any existing accounts and what you’d like to do. We walk through the rules that apply, the plan options worth considering, and the risks to watch — then outline your next steps in writing.</p>` },
-  { q: 'Is it by phone or in person?', a: '<p>Either. Choose a phone call or a meeting at our Clairmont Road office when you book.</p>' },
+  { q: 'Is it by phone or in person?', a: '<p>Either. When we call to confirm your time, just tell us whether you’d like a phone call or a meeting at our Clairmont Road office.</p>' },
   { q: 'Will you recommend investments?', a: '<p>No. We explain plan rules and options; investment decisions are always yours. For individualized investment, legal or tax advice, we’ll suggest the kind of licensed professional to consult.</p>' },
   { q: 'What should I bring?', a: '<p>A rough idea of your business structure and income, recent statements for any retirement accounts you’re considering moving, and your list of questions. Please don’t send account numbers in advance.</p>' },
   { q: 'Can I reschedule?', a: `<p>Yes — call ${phoneHtml()} during business hours and we’ll find a new time.</p>` },
@@ -59,11 +59,6 @@ function wizard() {
       <div class="slots">
         <p class="slots__h" data-slots-h>Choose a day to see times</p>
         <div class="slots__grid" data-slots role="radiogroup" aria-label="Available times"></div>
-        <fieldset class="slots__where">
-          <legend>Meeting type</legend>
-          <label class="choice"><input type="radio" name="meeting_type" value="Phone call" checked><span>Phone call</span></label>
-          <label class="choice"><input type="radio" name="meeting_type" value="At the Clairmont Road office"><span>At the office</span></label>
-        </fieldset>
       </div>
     </div>
     <p class="wiz__hint">Times shown in ${esc(B.timeZoneLabel)}. Your request isn’t final until we confirm it with you.</p>

@@ -532,9 +532,6 @@ address { font-style: normal; }
 .slot span { display: block; padding: .6rem .3rem; border-radius: 10px; border: 1.5px solid var(--line); text-align: center; font-size: .88rem; font-weight: 700; color: var(--ink); cursor: pointer; }
 .slot input:checked + span { background: var(--mango); border-color: var(--mango); }
 .slot input:focus-visible + span { box-shadow: var(--focus); }
-.slots__where { margin: 1.3rem 0 0; padding: 0; border: 0; }
-.slots__where legend { margin-bottom: .6rem; font-weight: 700; color: var(--ink); font-size: .92rem; }
-.slots__where .choice { margin-right: .5rem; }
 .wiz__hint { margin-top: 1.2rem; font-size: .86rem; color: var(--text-soft); }
 .wiz__actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.6rem; }
 .wiz__err { margin-top: 1rem; padding: .8rem 1rem; border-radius: var(--r); background: #FBE6E1; color: #8C2E1F; font-weight: 700; font-size: .92rem; }

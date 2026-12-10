@@ -191,7 +191,6 @@
       const v = (n) => wiz.querySelector(`[name="${n}"]`)?.value || '';
       const rows = [
         ['When', `${outDate.value} · ${wiz.querySelector('input[name="requested_time"]:checked')?.value || ''}`],
-        ['Meeting', wiz.querySelector('input[name="meeting_type"]:checked')?.value || ''],
         ['Name', `${v('first_name')} ${v('last_name')}`],
         ['Email', v('email')], ['Phone', v('phone')], ['Topics', v('message')],
       ];
