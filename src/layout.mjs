@@ -1,79 +1,108 @@
 import { markSvg } from './brand.mjs';
 import { cfg, B, SITE, esc, absUrl, OG_IMAGE, organizationSchema, websiteSchema, breadcrumbSchema, phoneHtml, phoneHref, emailHtml, hoursShort, showAddress, addressHtml, SERVICES, icon } from './lib.mjs';
 
-const NAV = [
-  { name: 'Services', path: '/#services' },
-  { name: 'How It Works', path: '/#process' },
-  { name: '401(k) Basics', path: '/#learn' },
-  { name: 'FAQ', path: '/#faq' },
-  { name: 'About', path: '/#about' },
+export const NAV = [
+  { name: 'Self-Directed 401(k)', path: '/self-directed-401k/' },
+  { name: 'Self-Directed IRA', path: '/self-directed-ira/' },
+  { name: 'Compare', path: '/compare-plans/' },
+  { name: 'Learn', path: '/learn/' },
+  { name: 'About', path: '/about/' },
+  { name: 'Contact', path: '/contact/' },
 ];
+const SESSION = () => ({ name: `Book a ${cfg.session.name}`, path: '/clarity-session/' });
 
 const logo = (id, cls = '') => `<a class="brand ${cls}" href="/" aria-label="${esc(B.publicName)} — home">
   ${markSvg(id)}
   <span class="brand__text"><span class="brand__name">Dogwood Reach</span><span class="brand__sub">401(k) Plan Support</span></span>
 </a>`;
 
-function header(path) {
+function header(path, overlay) {
   return `<a class="skip" href="#main">Skip to main content</a>
 <div class="topbar">
-  <div class="container topbar__inner">
+  <div class="container-wide topbar__inner">
     <p>${icon('pin')}<span>${esc(B.address.addressLocality)}, ${esc(B.address.addressRegion)}<span class="topbar__extra"> · Office visits by appointment</span></span></p>
     <p class="topbar__right">${B.phone ? `<a href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}<span class="topbar__sep" aria-hidden="true"></span><span>${hoursShort()}</span></p>
   </div>
 </div>
-<header class="header" data-header>
-  <div class="container header__inner">
+<header class="header${overlay ? ' header--overlay' : ''}" data-header>
+  <div class="container-wide header__inner">
     ${logo('dr-h')}
     <button class="nav-btn" type="button" aria-expanded="false" aria-controls="nav" data-nav-toggle><span class="sr-only">Menu</span><span class="nav-btn__lines" aria-hidden="true"></span></button>
     <nav class="nav" id="nav" aria-label="Primary">
-      <ul>${NAV.map((n) => `<li><a href="${n.path}">${n.name}</a></li>`).join('')}</ul>
+      <ul>${NAV.map((n) => `<li><a href="${n.path}"${path === n.path ? ' aria-current="page"' : ''}>${n.name}</a></li>`).join('')}</ul>
       <div class="nav__cta">
         ${B.phone ? `<a class="nav__phone" href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}
-        <a class="btn btn--accent btn--sm" href="/#contact">Request a Meeting</a>
+        <a class="btn btn--mango btn--sm" href="${SESSION().path}">${SESSION().name}</a>
       </div>
     </nav>
   </div>
 </header>`;
 }
 
+/** Minimal header for the standalone session landing page. */
+function headerSlim() {
+  return `<a class="skip" href="#main">Skip to main content</a>
+<header class="header header--overlay header--slim" data-header>
+  <div class="container-wide header__inner">
+    ${logo('dr-h')}
+    <div class="slim__right">
+      ${B.phone ? `<a class="nav__phone nav__phone--light" href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}
+      <a class="btn btn--mango btn--sm" href="#book">Book<span class="slim__now"> now</span></a>
+    </div>
+  </div>
+</header>`;
+}
+
+const legalNote = () => `<p><strong>Important information.</strong> ${esc(B.publicName)} provides educational information and administrative support for retirement plans. We are not a plan fiduciary, custodian or trustee. Nothing on this website is individualized investment, legal, tax or accounting advice, an offer to buy or sell any security, or a recommendation of any investment. All investments involve risk, including loss of principal. Retirement plan rules and eligibility requirements apply and change over time. Consult qualified, appropriately licensed professionals about your circumstances. <a href="/disclosures/">Full disclosures</a>.</p>`;
+
+const legalLinks = () => `<ul>
+      <li><a href="/privacy-policy/">Privacy Policy</a></li>
+      <li><a href="/terms/">Terms &amp; Conditions</a></li>
+      <li><a href="/disclosures/">Disclosures</a></li>
+      <li><a href="/contact/">Contact</a></li>
+    </ul>`;
+
 function footer() {
   return `<footer class="footer">
-  <div class="container footer__top">
+  <div class="container-wide footer__top">
     <div class="footer__brand">
       ${logo('dr-f', 'brand--light')}
       <p>${esc(B.tagline)} for business owners and self-employed professionals in ${esc(B.serviceArea.join(' & '))}.</p>
       ${B.phone ? `<a class="btn btn--outline-light btn--sm" href="${phoneHref()}">${icon('phone')} ${esc(B.phone)}</a>` : ''}
     </div>
-    <nav aria-label="Footer — on this site">
-      <h2 class="footer__h">On this site</h2>
-      <ul>${NAV.map((n) => `<li><a href="${n.path}">${n.name}</a></li>`).join('')}<li><a href="/#contact">Request a Meeting</a></li></ul>
+    <nav aria-label="Footer — plans">
+      <h2 class="footer__h">Plans</h2>
+      <ul>${NAV.slice(0, 3).map((n) => `<li><a href="${n.path}">${n.name}</a></li>`).join('')}<li><a href="${SESSION().path}">${cfg.session.name}</a></li></ul>
     </nav>
-    <nav aria-label="Footer — services">
-      <h2 class="footer__h">Services</h2>
-      <ul>${SERVICES.map((s) => `<li><a href="/#services">${s.title}</a></li>`).join('')}</ul>
+    <nav aria-label="Footer — company">
+      <h2 class="footer__h">Company</h2>
+      <ul>${NAV.slice(3).map((n) => `<li><a href="${n.path}">${n.name}</a></li>`).join('')}<li><a href="/learn/#faq">FAQ</a></li></ul>
     </nav>
     <div>
-      <h2 class="footer__h">Contact</h2>
+      <h2 class="footer__h">Visit</h2>
       <address class="footer__nap">
         <strong>${esc(B.publicName)}</strong><br>
         ${showAddress() ? addressHtml() : `Serving ${esc(B.serviceArea.join(' & '))}`}<br>
         ${phoneHtml()}<br>
-        ${B.email ? emailHtml() : '<a href="/#contact">Send us a message</a>'}
+        ${B.email ? emailHtml() : '<a href="/contact/">Send us a message</a>'}
       </address>
+      <p class="footer__hours">${hoursShort()}</p>
     </div>
   </div>
-  <div class="container footer__legal">
-    <p><strong>Important information.</strong> ${esc(B.publicName)} provides educational information and administrative support for retirement plans. We are not a plan fiduciary, custodian or trustee. Nothing on this website is individualized investment, legal, tax or accounting advice, an offer to buy or sell any security, or a recommendation of any investment. All investments involve risk, including loss of principal. Retirement plan rules and eligibility requirements apply and change over time. Consult qualified, appropriately licensed professionals about your circumstances. <a href="/disclosures/">Full disclosures</a>.</p>
-  </div>
-  <div class="container footer__bottom">
+  <div class="container-wide footer__legal">${legalNote()}</div>
+  <div class="container-wide footer__bottom">
     <p>&copy; ${new Date().getFullYear()} ${esc(B.publicName)}. All rights reserved.</p>
-    <ul>
-      <li><a href="/privacy-policy/">Privacy Policy</a></li>
-      <li><a href="/terms/">Terms &amp; Conditions</a></li>
-      <li><a href="/disclosures/">Disclosures</a></li>
-      <li><a href="/#contact">Contact</a></li>
-    </ul>
+    ${legalLinks()}
+  </div>
+</footer>`;
+}
+
+function footerSlim() {
+  return `<footer class="footer footer--slim">
+  <div class="container-wide footer__legal">${legalNote()}</div>
+  <div class="container-wide footer__bottom">
+    <p>&copy; ${new Date().getFullYear()} ${esc(B.publicName)} · ${showAddress() ? `${esc(B.address.streetAddress || '')}, ${esc(B.address.addressLocality)}, ${esc(B.address.addressRegion)} ${esc(B.address.postalCode || '')} · ` : ''}${phoneHtml()}</p>
+    ${legalLinks()}
   </div>
 </footer>`;
 }
@@ -127,11 +156,11 @@ ${cfg.site.googleSiteVerification ? `<meta name="google-site-verification" conte
 ${cfg.analytics.plausibleDomain ? `<script defer data-domain="${esc(cfg.analytics.plausibleDomain)}" src="https://plausible.io/js/script.js"></script>` : ''}
 </head>
 <body class="${page.bodyClass || ''}">
-${header(page.path)}
+${page.standalone ? headerSlim() : header(page.path, page.overlay !== false)}
 <main id="main" tabindex="-1">
 ${page.body}
 </main>
-${footer()}
+${page.standalone ? footerSlim() : footer()}
 <script src="/assets/js/main.js?v=${v}" defer></script>
 </body>
 </html>

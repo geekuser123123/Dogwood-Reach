@@ -27,30 +27,29 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
-  // Background video: respect reduced motion and data-saver
-  const video = document.querySelector('[data-hero-video]');
-  if (video) {
+  // Background videos: respect reduced motion and data-saver; play only while visible
+  const videos = [...document.querySelectorAll('[data-hero-video]')];
+  if (videos.length) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const saveData = navigator.connection && navigator.connection.saveData;
     const wide = window.matchMedia('(min-width: 768px)');
-    let loaded = false;
-    const load = () => {
-      if (loaded) return;
-      loaded = true;
+    const ok = () => !reduce.matches && !saveData && wide.matches;
+    const load = (video) => {
+      if (video.dataset.loaded) return;
+      video.dataset.loaded = '1';
       [['webm', 'video/webm'], ['mp4', 'video/mp4']].forEach(([k, type]) => {
         if (video.dataset[k]) { const s = document.createElement('source'); s.src = video.dataset[k]; s.type = type; video.appendChild(s); }
       });
       video.load();
     };
-    const apply = () => {
-      if (reduce.matches || saveData || !wide.matches) { video.pause(); return; }
-      load();
-      const p = video.play(); if (p && p.catch) p.catch(() => {});
-    };
-    wide.addEventListener('change', apply);
-    apply();
-    reduce.addEventListener('change', apply);
-    video.addEventListener('playing', () => video.closest('.hero')?.classList.add('has-video'));
+    const play = (video) => { if (!ok()) { video.pause(); return; } load(video); const p = video.play(); if (p && p.catch) p.catch(() => {}); };
+    videos.forEach((video) => video.addEventListener('playing', () => video.parentElement.classList.add('has-video')));
+    if ('IntersectionObserver' in window) {
+      const vo = new IntersectionObserver((entries) => entries.forEach((en) => (en.isIntersecting ? play(en.target) : en.target.pause())), { rootMargin: '200px 0px' });
+      videos.forEach((v) => vo.observe(v));
+      const refresh = () => videos.forEach((v) => { if (!ok()) v.pause(); });
+      wide.addEventListener('change', refresh); reduce.addEventListener('change', refresh);
+    } else videos.forEach(play);
   }
 
   // Table of contents highlighting
@@ -107,6 +106,109 @@
       errBox.hidden = true;
       btn.disabled = true;
       btn.textContent = 'Sending…';
+    });
+  }
+
+  // Clarity Session booking wizard (front end only — no payment processing)
+  const wiz = document.querySelector('[data-wizard]');
+  if (wiz) {
+    const panels = [...wiz.querySelectorAll('[data-step]')];
+    const tabs = [...wiz.querySelectorAll('[data-step-tab]')];
+    const grid = wiz.querySelector('[data-cal-grid]');
+    const monthEl = wiz.querySelector('[data-cal-month]');
+    const slotsEl = wiz.querySelector('[data-slots]');
+    const slotsH = wiz.querySelector('[data-slots-h]');
+    const outDate = wiz.querySelector('[data-out-date]');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const maxMonths = 2;
+    let view = new Date(first);
+    let picked = null;
+    const fmtLong = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const isOpen = (d) => { const w = d.getDay(); return w > 0 && w < 6 && d > today; };
+    const SLOTS = ['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM', '3:00 PM', '3:30 PM', '4:00 PM'];
+
+    const renderCal = () => {
+      monthEl.textContent = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+      const lead = (view.getDay() + 6) % 7;
+      for (let i = 0; i < lead; i++) grid.appendChild(document.createElement('span'));
+      const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (let n = 1; n <= days; n++) {
+        const d = new Date(view.getFullYear(), view.getMonth(), n);
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'cal__day'; b.textContent = String(n);
+        b.setAttribute('aria-label', fmtLong(d));
+        if (!isOpen(d)) b.disabled = true;
+        if (picked && d.getTime() === picked.getTime()) { b.classList.add('is-picked'); b.setAttribute('aria-pressed', 'true'); } else b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', () => { picked = d; outDate.value = fmtLong(d); renderCal(); renderSlots(); });
+        grid.appendChild(b);
+      }
+      wiz.querySelector('[data-cal-prev]').disabled = view <= first;
+      wiz.querySelector('[data-cal-next]').disabled = (view.getFullYear() - first.getFullYear()) * 12 + view.getMonth() - first.getMonth() >= maxMonths;
+    };
+    const renderSlots = () => {
+      slotsEl.innerHTML = '';
+      if (!picked) return;
+      slotsH.textContent = fmtLong(picked);
+      SLOTS.forEach((t, i) => {
+        const l = document.createElement('label'); l.className = 'slot';
+        l.innerHTML = `<input type="radio" name="requested_time" value="${t}"${i === 0 ? '' : ''}><span>${t}</span>`;
+        slotsEl.appendChild(l);
+      });
+    };
+    wiz.querySelector('[data-cal-prev]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
+    wiz.querySelector('[data-cal-next]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
+    renderCal();
+
+    let step = 1;
+    const show = (n) => {
+      step = n;
+      panels.forEach((p) => { p.hidden = Number(p.dataset.step) !== n; });
+      tabs.forEach((t) => { const k = Number(t.dataset.stepTab); t.classList.toggle('is-current', k === n); t.classList.toggle('is-done', k < n); });
+      if (n === 3) fillReview();
+      const top = wiz.getBoundingClientRect().top + window.scrollY - 120;
+      if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+      panels[n - 1].querySelector('legend')?.focus?.();
+    };
+    const err = (n, msg) => { const e = wiz.querySelector(`[data-err="${n}"]`); e.textContent = msg; e.hidden = !msg; };
+    const validate = (n) => {
+      if (n === 1) {
+        const t = wiz.querySelector('input[name="requested_time"]:checked');
+        if (!picked || !t) { err(1, !picked ? 'Please choose a day.' : 'Please choose a time.'); return false; }
+        err(1, ''); return true;
+      }
+      const fields = [...panels[n - 1].querySelectorAll('input, textarea')].filter((f) => f.required);
+      const bad = fields.filter((f) => !f.checkValidity());
+      fields.forEach((f) => f.setAttribute('aria-invalid', bad.includes(f) ? 'true' : 'false'));
+      if (bad.length) {
+        err(n, 'Please check: ' + bad.map((f) => f.dataset.label || wiz.querySelector(`label[for="${f.id}"]`).textContent.replace('*', '').trim()).join(', ') + '.');
+        bad[0].focus(); return false;
+      }
+      err(n, ''); return true;
+    };
+    const fillReview = () => {
+      const v = (n) => wiz.querySelector(`[name="${n}"]`)?.value || '';
+      const rows = [
+        ['When', `${outDate.value} · ${wiz.querySelector('input[name="requested_time"]:checked')?.value || ''}`],
+        ['Meeting', wiz.querySelector('input[name="meeting_type"]:checked')?.value || ''],
+        ['Name', `${v('first_name')} ${v('last_name')}`],
+        ['Email', v('email')], ['Phone', v('phone')], ['Topics', v('message')],
+      ];
+      const dl = wiz.querySelector('[data-review]'); dl.innerHTML = '';
+      rows.forEach(([k, val]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = val; dl.append(dt, dd); });
+    };
+    wiz.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => { if (validate(step)) show(step + 1); }));
+    wiz.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show(step - 1)));
+    panels.forEach((p) => p.querySelector('legend')?.setAttribute('tabindex', '-1'));
+    wiz.addEventListener('submit', (e) => {
+      if (!validate(3)) { e.preventDefault(); return; }
+      if (wiz.hasAttribute('data-form-disabled')) {
+        e.preventDefault();
+        const off = wiz.querySelector('[data-wiz-off]'); off.hidden = false; off.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      const btn = wiz.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Sending…';
     });
   }
 })();

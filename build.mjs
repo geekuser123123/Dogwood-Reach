@@ -14,10 +14,13 @@ import { render } from './src/layout.mjs';
 import { missing, SITE, B, cfg } from './src/lib.mjs';
 import home from './src/pages/home.mjs';
 import { privacy, terms, disclosures, thankYou, notFound } from './src/pages/legal.mjs';
+import { sd401k, sdIra, compare } from './src/pages/plans.mjs';
+import { learn, about, contact } from './src/pages/company.mjs';
+import session from './src/pages/session.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, 'dist');
-const pages = [home, privacy, terms, disclosures, thankYou, notFound];
+const pages = [home, sd401k, sdIra, compare, learn, about, contact, session, privacy, terms, disclosures, thankYou, notFound];
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
@@ -63,7 +66,7 @@ if (broken.length) throw new Error('Broken internal links:\n  ' + broken.join('\
 
 const today = new Date().toISOString().slice(0, 10);
 const indexable = pages.filter((p) => !p.noindex);
-const prio = { '/': '1.0' };
+const prio = { '/': '1.0', '/self-directed-401k/': '0.9', '/clarity-session/': '0.9', '/self-directed-ira/': '0.8', '/compare-plans/': '0.8', '/learn/': '0.8', '/about/': '0.7', '/contact/': '0.8' };
 await writeFile(
   join(out, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>

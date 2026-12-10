@@ -1,7 +1,10 @@
-/about-us            /#about       301
-/about               /#about       301
-/contact-us          /#contact     301
-/contact             /#contact     301
-/faq                 /#faq         301
-/privacy             /privacy-policy/  301
-/terms-and-conditions  /terms/     301
+/about-us            /about/            301
+/contact-us          /contact/          301
+/faq                 /learn/#faq        301
+/book                /clarity-session/  301
+/self-directed-401k-plan  /self-directed-401k/  301
+/solo-401k           /self-directed-401k/  301
+/self-directed-ira-plan   /self-directed-ira/   301
+/compare             /compare-plans/    301
+/privacy             /privacy-policy/   301
+/terms-and-conditions  /terms/          301

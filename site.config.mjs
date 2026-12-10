@@ -79,17 +79,42 @@ export default {
    * See docs/N8N-FORM-SETUP.md.
    */
   form: { name: 'consultation', provider: 'n8n', webhookUrl: null },
+
+  /**
+   * Dogwood Reach Clarity Session — paid one-on-one planning call (front end only).
+   * null = not decided yet → a marked placeholder shows on the page.
+   * Payments are NOT connected; the booking wizard sends a request only.
+   * Price, length and guarantee carried over from the owner's Palmquay setup — confirm for Dogwood Reach.
+   */
+  session: {
+    name: 'Clarity Session',
+    price: '$125',
+    minutes: 15,
+    host: null, // who leads the session (role or name & credentials) — owner to confirm for Dogwood Reach
+    guarantee: 'Full refund if you’re not satisfied.',
+    bookingWebhookUrl: null, // n8n webhook for session requests (https), or null
+  },
   analytics: { plausibleDomain: null },
 
   /** MEDIA — self-hosted, people-free imagery in src/assets/media/. */
   media: {
     // Pexels video 2818554 — drone over leafy intown Atlanta rising to the Midtown skyline (Pexels License)
     heroVideo: { webm: '/assets/media/hero.webm', mp4: '/assets/media/hero.mp4', poster: '/assets/media/hero-poster.webp' },
+    // Additional hero videos (Pexels License, no identifiable people) — sources in docs/MEDIA.md
+    videos: {
+      skyline: { webm: '/assets/media/hero.webm', mp4: '/assets/media/hero.mp4', poster: '/assets/media/hero-poster.webp' },
+      aerial: { webm: '/assets/media/aerial.webm', mp4: '/assets/media/aerial.mp4', poster: '/assets/media/aerial-poster.webp' }, // Pexels 33134748 (0–12 s)
+      golden: { webm: '/assets/media/golden.webm', mp4: '/assets/media/golden.mp4', poster: '/assets/media/golden-poster.webp' }, // Pexels 33133596 (0–13 s)
+      night: { webm: '/assets/media/night.webm', mp4: '/assets/media/night.mp4', poster: '/assets/media/night-poster.webp' }, // Pexels 33134609
+    },
     // Stock photos from Pexels (Pexels License), no identifiable people — sources in docs/MEDIA.md
     images: {
       dogwood: { src: '/assets/media/dogwood.webp', pos: '50% 45%', alt: 'Pink flowering dogwood blossoms in spring' },
       downtown: { src: '/assets/media/downtown.webp', pos: '50% 50%', alt: 'Downtown Atlanta towers seen from above on a clear day' },
       skyline: { src: '/assets/media/skyline.webp', pos: '50% 40%', alt: 'Tree-covered Atlanta with the skyline on the horizon' },
+      dusk: { src: '/assets/media/dusk.webp', pos: '50% 45%', alt: 'Downtown Atlanta skyline from above at dusk' },
+      canopy: { src: '/assets/media/canopy.webp', pos: '50% 50%', alt: 'Midtown Atlanta towers rising above a leafy tree canopy' },
+      green: { src: '/assets/media/green.webp', pos: '50% 60%', alt: 'Atlanta skyline on the horizon beyond miles of green trees' },
     },
   },
 };

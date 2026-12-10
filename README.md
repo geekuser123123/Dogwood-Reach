@@ -1,6 +1,6 @@
 # Dogwood Reach: Website
 
-A one-page site for Dogwood Reach, which provides Solo and self-directed 401(k) plan support from an
+A multi-page site for Dogwood Reach, which provides Solo and self-directed 401(k) plan support from an
 office in Atlanta, Georgia. It's static with no dependencies, built with Node and hosted on
 **Cloudflare** (Workers static assets via `wrangler.jsonc`, or Pages).
 
@@ -37,16 +37,20 @@ and won't send. Setup steps: `docs/N8N-FORM-SETUP.md`.
 
 ## Structure
 
-The homepage (`/`) holds every section, each reachable from the menu and the sticky section bar:
-Services · How it works · Who does what · 401(k) basics · FAQ · About · Visit & contact (meeting form).
-`/privacy-policy/`, `/terms/` and `/disclosures/` are separate pages under Georgia law,
-plus `/thank-you/` and `404.html`.
+Pages: `/` home · `/self-directed-401k/` · `/self-directed-ira/` (education) · `/compare-plans/` ·
+`/learn/` (knowledge library + FAQ) · `/about/` · `/contact/` (call-to-book / n8n meeting form) ·
+`/clarity-session/` (standalone landing page with a 3-step booking-request wizard; no payments) ·
+`/privacy-policy/`, `/terms/` and `/disclosures/` (Georgia), plus `/thank-you/` and `404.html`.
+
+Clarity Session price, length, host and guarantee are set in `site.config.mjs` → `session`
+(placeholders show until then). Booking requests post to `session.bookingWebhookUrl`
+(or the main form webhook); until one is set, the wizard tells visitors to call.
 
 ## Design
 
-- **Palette:** slate ink `#1F2B33`, river blue `#2E5E8C` (buttons), dogwood pink `#E9A0BC`, leaf `#8FAE5E`, cream `#FBF8F5`
+- **Palette:** slate ink `#1F2B33`, dogwood pink `#E9A0BC` (buttons, dark text), leaf green `#4E7A3F` (links), river blue `#2E5E8C` / `#A9C8E6`, cream `#FBF8F5`
 - **Type:** Domine (display) and Rubik (text), both self-hosted
 - **Logo:** a quatrefoil badge with a cream dogwood blossom over a blue river reach (`src/brand.mjs`)
-- **Hero:** drone video over leafy intown Atlanta rising to the Midtown skyline (desktop only; phones get the poster image)
+- **Heroes:** background videos of Atlanta on desktop; phones get poster images. Full-width photo sections with glass cards. Sources in `docs/MEDIA.md`.
 
 See `docs/` for the launch checklist, media sources, Search Console and Google Business Profile steps.
