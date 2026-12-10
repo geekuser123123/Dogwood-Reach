@@ -42,11 +42,11 @@ function header(path, overlay) {
 /** Minimal header for the standalone session landing page. */
 function headerSlim() {
   return `<a class="skip" href="#main">Skip to main content</a>
-<header class="header header--overlay header--slim" data-header>
+<header class="header header--slim" data-header>
   <div class="container-wide header__inner">
     ${logo('dr-h')}
     <div class="slim__right">
-      ${B.phone ? `<a class="nav__phone nav__phone--light" href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}
+      ${B.phone ? `<a class="nav__phone" href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}
       <a class="btn btn--mango btn--sm" href="#book">Book<span class="slim__now"> now</span></a>
     </div>
   </div>
@@ -135,7 +135,7 @@ export function render(page) {
 <meta name="description" content="${esc(page.description)}">
 ${page.noindex ? '<meta name="robots" content="noindex, follow">' : `<meta name="robots" content="index, follow, max-image-preview:large">\n<link rel="canonical" href="${canonical}">`}
 ${cfg.site.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(cfg.site.googleSiteVerification)}">` : ''}
-<meta name="theme-color" content="#1F2B33">
+<meta name="theme-color" content="#2A1C24">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(B.publicName)}">
 <meta property="og:locale" content="${cfg.site.locale}">
@@ -149,14 +149,14 @@ ${cfg.site.googleSiteVerification ? `<meta name="google-site-verification" conte
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/domine-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/rubik-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/manrope-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css?v=${v}">
 <script type="application/ld+json">${ld}</script>
 ${cfg.analytics.plausibleDomain ? `<script defer data-domain="${esc(cfg.analytics.plausibleDomain)}" src="https://plausible.io/js/script.js"></script>` : ''}
 </head>
 <body class="${page.bodyClass || ''}">
-${page.standalone ? headerSlim() : header(page.path, page.overlay !== false)}
+${page.standalone ? headerSlim() : header(page.path, false)}
 <main id="main" tabindex="-1">
 ${page.body}
 </main>

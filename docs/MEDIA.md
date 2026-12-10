@@ -26,3 +26,4 @@ compressed for the web. **None of the media shows identifiable people.** None is
 | `green` | `green.webp` | [Aerial view of Atlanta skyline and greenery (Pexels photo 33133729)](https://www.pexels.com/photo/aerial-view-of-atlanta-skyline-and-greenery-33133729/) |
 
 All frames were checked for people before use.
+Fonts: Manrope and Literata (SIL Open Font License), self-hosted from Google Fonts.
