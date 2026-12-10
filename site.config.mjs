@@ -99,7 +99,7 @@ export default {
      * The wizard POSTs { from_time, to_time, date, timezone } for the picked day and
      * expects { availableSlots: ["9:00 AM", …] } back.
      */
-    slotsWebhookUrl: null,
+    slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/get-slots-ghl',
     slotsTimeZone: 'America/New_York', // the office's time zone; times are shown in this zone
   },
   analytics: { plausibleDomain: null },
