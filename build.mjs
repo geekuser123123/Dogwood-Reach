@@ -31,7 +31,10 @@ await cp(join(root, 'src/static'), out, { recursive: true });
 {
   const hp = join(out, '_headers');
   const formOrigin = cfg.form.webhookUrl ? new URL(cfg.form.webhookUrl).origin : '';
-  await writeFile(hp, (await readFile(hp, 'utf8')).replace(' __FORM_ORIGIN__', formOrigin ? ' ' + formOrigin : ''));
+  const slotsOrigin = cfg.session?.slotsWebhookUrl ? new URL(cfg.session.slotsWebhookUrl).origin : '';
+  await writeFile(hp, (await readFile(hp, 'utf8'))
+    .replace(' __FORM_ORIGIN__', formOrigin ? ' ' + formOrigin : '')
+    .replace("connect-src 'self' https://plausible.io", "connect-src 'self' https://plausible.io" + (slotsOrigin ? ' ' + slotsOrigin : '')));
 }
 
 const h = createHash('sha256');

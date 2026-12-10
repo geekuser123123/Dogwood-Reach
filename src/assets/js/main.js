@@ -147,15 +147,58 @@
       wiz.querySelector('[data-cal-prev]').disabled = view <= first;
       wiz.querySelector('[data-cal-next]').disabled = (view.getFullYear() - first.getFullYear()) * 12 + view.getMonth() - first.getMonth() >= maxMonths;
     };
-    const renderSlots = () => {
+    const slotsUrl = wiz.dataset.slotsUrl || '';
+    const slotsTz = wiz.dataset.slotsTz || 'America/New_York';
+    const pad = (n) => String(n).padStart(2, '0');
+    const tzOffset = (d) => {
+      try {
+        const v = new Intl.DateTimeFormat('en-US', { timeZone: slotsTz, timeZoneName: 'longOffset' }).formatToParts(d).find((x) => x.type === 'timeZoneName').value;
+        const m = v.match(/GMT([+-]\d{2}):?(\d{2})?/);
+        return m ? `${m[1]}:${m[2] || '00'}` : '+00:00';
+      } catch (e) { return '-05:00'; }
+    };
+    const toMin = (t) => { const m = String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); return m ? ((+m[1] % 12) + (m[3].toUpperCase() === 'PM' ? 12 : 0)) * 60 + +m[2] : 9999; };
+    const note = (text) => { const p = document.createElement('p'); p.className = 'slots__note'; p.textContent = text; slotsEl.appendChild(p); };
+    const drawSlots = (list) => {
+      slotsEl.innerHTML = '';
+      list.forEach((t) => {
+        const l = document.createElement('label'); l.className = 'slot';
+        const i = document.createElement('input'); i.type = 'radio'; i.name = 'requested_time'; i.value = t;
+        const s = document.createElement('span'); s.textContent = t;
+        l.append(i, s); slotsEl.appendChild(l);
+      });
+    };
+    let slotsReq = 0;
+    const renderSlots = async () => {
       slotsEl.innerHTML = '';
       if (!picked) return;
       slotsH.textContent = fmtLong(picked);
-      SLOTS.forEach((t, i) => {
-        const l = document.createElement('label'); l.className = 'slot';
-        l.innerHTML = `<input type="radio" name="requested_time" value="${t}"${i === 0 ? '' : ''}><span>${t}</span>`;
-        slotsEl.appendChild(l);
-      });
+      if (!slotsUrl) { drawSlots(SLOTS); return; }
+      const id = ++slotsReq;
+      note('Checking available times…');
+      slotsEl.setAttribute('aria-busy', 'true');
+      const ymd = `${picked.getFullYear()}-${pad(picked.getMonth() + 1)}-${pad(picked.getDate())}`;
+      const off = tzOffset(new Date(`${ymd}T12:00:00Z`));
+      try {
+        const res = await fetch(slotsUrl, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from_time: `${ymd}T00:00:00${off}`, to_time: `${ymd}T23:59:59${off}`, date: ymd, timezone: slotsTz }),
+        });
+        if (!res.ok) throw new Error(res.status);
+        let data = await res.json();
+        if (Array.isArray(data)) data = data[0] || {};
+        const list = [...new Set((data.availableSlots || []).map(String))].sort((a, b) => toMin(a) - toMin(b));
+        if (id !== slotsReq) return;
+        slotsEl.removeAttribute('aria-busy');
+        if (!list.length) { slotsEl.innerHTML = ''; note('No open times this day — please choose another day.'); return; }
+        drawSlots(list);
+      } catch (e) {
+        if (id !== slotsReq) return;
+        slotsEl.removeAttribute('aria-busy');
+        slotsEl.innerHTML = '';
+        const tel = document.querySelector('a[href^="tel:"]');
+        note(`We couldn’t load open times right now. Please try again${tel ? ` or call ${tel.textContent.trim()}` : ''}.`);
+      }
     };
     wiz.querySelector('[data-cal-prev]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
     wiz.querySelector('[data-cal-next]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });

@@ -53,3 +53,27 @@ allowlist in `_headers` automatically and removes the "not connected yet" notice
 Submit the form on the live site. You should land on `/thank-you/` and see the execution in
 n8n's **Executions** list. If the browser shows n8n's JSON instead of the thank-you page, the
 Webhook node isn't set to respond via the Respond to Webhook node, or that node isn't set to Redirect.
+
+## Clarity Session — live available times
+
+The booking calendar can show real open times from the n8n workflow
+**"Check Slots GHL"** (Webhook node, POST, path `get-slots-ghl`; it reads the
+GoHighLevel calendar's free slots).
+
+1. Activate the workflow and copy the Webhook node's **Production URL**
+   (`https://<your-n8n-host>/webhook/get-slots-ghl`).
+2. Put it in `site.config.mjs` → `session.slotsWebhookUrl`, then build and deploy.
+   The build adds its origin to the page's Content-Security-Policy (`connect-src`).
+
+When a visitor picks a day, the page POSTs JSON:
+`{ "from_time": "2026-12-16T00:00:00-05:00", "to_time": "2026-12-16T23:59:59-05:00", "date": "2026-12-16", "timezone": "America/New_York" }`
+and shows the times returned as `{ "availableSlots": ["9:00 AM", …] }` (sorted, duplicates removed).
+No times → "No open times this day". Error → "couldn't load times, please call".
+Until `slotsWebhookUrl` is set, the calendar shows fixed weekday times.
+
+**Check in the workflow:**
+- The "Get GHL Free Slots" node uses `timezone: America/Chicago`. The site shows
+  **Eastern Time**, so set it to `America/New_York` (otherwise times are shown an hour early).
+- The ±3-hour padding on start/end can pull in slots from the evening before or
+  the morning after; the reshape step returns times without dates, so the page can't filter them.
+- The Webhook node must allow the site's origin (CORS "Allowed Origins": `*` or the site URL).

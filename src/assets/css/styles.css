@@ -783,3 +783,5 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; }
 .footer .btn--outline-light:hover { --bg: var(--ink); --fg: var(--white); }
 .vhero__shade { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(19, 36, 29, .6), transparent 75%), linear-gradient(180deg, rgba(19, 36, 29, .6) 0%, rgba(19, 36, 29, .35) 35%, rgba(19, 36, 29, .6) 70%, rgba(19, 36, 29, .95) 100%); }
 .vhero__lead { color: #EEF3EF; }
+
+.slots__note { grid-column: 1 / -1; margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: var(--r); color: var(--text-soft); font-size: .92rem; }

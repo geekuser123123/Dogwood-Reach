@@ -93,6 +93,14 @@ export default {
     host: 'Session led by a licensed attorney', // owner asked to show the role, not a name
     guarantee: 'Full refund if you’re not satisfied.',
     bookingWebhookUrl: null, // n8n webhook for session requests (https), or null
+    /**
+     * Live availability — n8n workflow "Check Slots GHL" (Webhook path: get-slots-ghl).
+     * Production URL, e.g. https://<your-n8n-host>/webhook/get-slots-ghl. null = fixed weekday times.
+     * The wizard POSTs { from_time, to_time, date, timezone } for the picked day and
+     * expects { availableSlots: ["9:00 AM", …] } back.
+     */
+    slotsWebhookUrl: null,
+    slotsTimeZone: 'America/New_York', // the office's time zone; times are shown in this zone
   },
   analytics: { plausibleDomain: null },
 

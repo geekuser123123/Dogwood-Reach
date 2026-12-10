@@ -8,6 +8,12 @@ const BOOK_URL = (() => {
   if (!/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Error('session.bookingWebhookUrl must be an https:// URL');
   return u;
 })();
+const SLOTS_URL = (() => {
+  const u = S.slotsWebhookUrl;
+  if (!u) return null;
+  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Error('session.slotsWebhookUrl must be an https:// URL');
+  return u;
+})();
 
 const len = () => (S.minutes ? `${esc(S.minutes)}-minute` : ph(null, 'Clarity Session length (minutes)'));
 const price = () => ph(S.price, 'Clarity Session price');
@@ -34,7 +40,7 @@ const faqs = [
 
 /** Front-end booking wizard: 1) date & time, 2) details, 3) review. No payment processing. */
 function wizard() {
-  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}>
+  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}"` : ''}>
   <input type="hidden" name="form_name" value="clarity-session">
   <input type="hidden" name="business" value="${esc(B.publicName)}">
   <input type="hidden" name="site" value="${SITE}/">
