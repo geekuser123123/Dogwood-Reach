@@ -3,7 +3,7 @@
 > Search Console verification is **not** done until the site owner completes these
 > steps and Google confirms it. Nothing in this repository verifies it automatically.
 
-**Current address:** `https://dogwood-reach.kevin-c4h.workers.dev`
+**Current address:** `https://dogwoodreach.com` (custom domain; the earlier address was `https://dogwood-reach.kevin-c4h.workers.dev`). Use a **Domain** property for `dogwoodreach.com` (Cloudflare can verify it automatically) and submit `sitemap.xml` there.
 (set in `site.config.mjs → site.url`)
 
 ## What the website already provides

@@ -6,7 +6,7 @@ Run `node build.mjs` to see what's still missing. Nothing on the site has been i
 
 - [x] Name: **Dogwood Reach**
 - [x] Phone: **(470) 762-0430**
-- [x] Site URL: `https://dogwood-reach.kevin-c4h.workers.dev`
+- [x] Site URL: `https://dogwoodreach.com` (custom domain; `www.dogwoodreach.com` also serves the site — canonical tags point to the bare domain; the old workers.dev address still works)
 - [x] Hours: **Monday–Friday, 9:00 AM – 5:00 PM (Eastern Time)**, office meetings by appointment
 - [x] Business type: **storefront office** at **2970 Clairmont Rd, Atlanta, GA 30329** (Google Business Profile "Local store")
 - [x] Services confirmed: plan setup, records and valuations, Form 5500-EZ preparation, ongoing
