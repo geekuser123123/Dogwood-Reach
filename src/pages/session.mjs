@@ -120,7 +120,7 @@ ${vhero({
   kicker: `One-on-one · ${len()} session`,
   title: `The Dogwood Reach <em>${esc(S.name)}.</em>`,
   lead: 'Bring your questions about self-directed retirement plans. Leave with clear answers, a short list of next steps, and the confidence to act — or to wait.',
-  actions: `<a class="btn btn--mango btn--lg" href="#book">Choose a time</a><a class="btn btn--outline btn--lg" href="#covered">What we cover</a>`,
+  actions: `<a class="btn btn--mango btn--lg" href="#book">Choose a time</a><a class="btn btn--glass btn--lg" href="#covered">What we cover</a>`,
   aside: `<div class="pricecard">
     <p class="pricecard__k">${esc(S.name)}</p>
     <p class="pricecard__price">${price()}</p>
@@ -148,8 +148,9 @@ ${vhero({
   </div>
 </section>
 
-<section class="section section--ink topics" id="covered" aria-labelledby="topics-h">
-  <div class="container-wide">
+<section class="pband" id="covered" aria-labelledby="topics-h">
+  <div class="pband__bg" aria-hidden="true">${mediaImg('dogwood', { cls: 'pband__img', decorative: true })}</div>
+  <div class="container-wide pband__inner">
     ${head({ kicker: 'What we can cover', title: 'Bring any of these — or your own list', id: 'topics-h', light: true, split: true, text: 'Most sessions focus on two or three of these topics.' })}
     <ul class="topic-grid">${TOPICS.map((t, i) => `<li class="topic"><span class="topic__n">${String(i + 1).padStart(2, '0')}</span>${t}</li>`).join('')}</ul>
   </div>

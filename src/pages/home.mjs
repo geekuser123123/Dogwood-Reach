@@ -52,7 +52,7 @@ ${vhero({
   kicker: `Atlanta, Georgia · ${esc(B.tagline)}`,
   title: 'Grow your retirement <em>with steady hands on the paperwork.</em>',
   lead: 'Dogwood Reach helps Atlanta business owners and the self-employed open and run Solo and self-directed 401(k) plans — clear rules, clean records and Form 5500-EZ on time. You choose the investments. We keep the plan in good order.',
-  actions: `<a class="btn btn--mango btn--lg" href="/clarity-session/">Book a ${esc(S.name)}</a><a class="btn btn--outline btn--lg" href="/self-directed-401k/">Explore the 401(k)</a>`,
+  actions: `<a class="btn btn--mango btn--lg" href="/clarity-session/">Book a ${esc(S.name)}</a><a class="btn btn--glass btn--lg" href="/self-directed-401k/">Explore the 401(k)</a>`,
   aside: `<div class="dock">
       <p class="dock__k">Visit the office</p>
       <p class="dock__row">${icon('pin')}<span>${addressHtml()}</span></p>

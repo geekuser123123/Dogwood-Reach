@@ -35,7 +35,7 @@ ${vhero({
   kicker: 'Self-Directed Solo 401(k)',
   title: 'More room to save. <em>More say in what you own.</em>',
   lead: 'A Solo 401(k) built for self-direction lets an owner-only business contribute in two roles and invest beyond a fund menu — real estate, private lending and more — while keeping the paperwork clean.',
-  actions: `${sessionBtn}<a class="btn btn--outline btn--lg" href="/compare-plans/">Compare with an IRA</a>`,
+  actions: `${sessionBtn}<a class="btn btn--glass btn--lg" href="/compare-plans/">Compare with an IRA</a>`,
 })}
 
 <section class="section" aria-labelledby="what-h">
@@ -132,7 +132,7 @@ ${vhero({
   kicker: 'Self-Directed IRA',
   title: 'Your IRA, <em>with a wider horizon.</em>',
   lead: 'A self-directed IRA is an ordinary IRA held by a custodian that allows alternative assets. Here’s how it works, what it can hold, and when a Solo 401(k) might serve you better.',
-  actions: `${sessionBtn}<a class="btn btn--outline btn--lg" href="/compare-plans/">See the comparison</a>`,
+  actions: `${sessionBtn}<a class="btn btn--glass btn--lg" href="/compare-plans/">See the comparison</a>`,
 })}
 
 <section class="section" aria-labelledby="ira-what-h">
