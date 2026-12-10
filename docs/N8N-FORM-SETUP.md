@@ -70,8 +70,8 @@ and needs **no workflow changes**:
 - Only `session.openDays` are clickable (default `[1, 2, 4]` = Mon, Tue, Thu, the attorney's days).
 - Picking a day POSTs `{ "from_time": "2026-12-14T09:30:00-06:00", "to_time": "2026-12-14T15:00:00-06:00", "timezone": "America/Chicago" }`
   (window = `session.slotsWindow` in `session.slotsSourceTimeZone`).
-- The workflow returns `{ "availableSlots": ["9:30 AM", …] }` in Central time; the page converts them to
-  the office's zone (`session.slotsTimeZone`, Eastern) before showing them, sorted and de-duplicated.
+- The workflow returns `{ "availableSlots": ["9:30 AM", …] }` in Central time; the page shows them in
+  `session.slotsTimeZone` (now Central, like the Roth Academy page), sorted and de-duplicated.
 - No times → "No open times this day". Error → "couldn't load times, please call".
 - Until `slotsWebhookUrl` is set, the calendar shows fixed times.
 

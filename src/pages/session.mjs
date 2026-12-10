@@ -71,7 +71,7 @@ function wizard() {
         <div class="slots__grid" data-slots role="radiogroup" aria-label="Available times"></div>
       </div>
     </div>
-    <p class="wiz__hint">Times shown in ${esc(B.timeZoneLabel)}. ${PAY ? 'Your time is reserved as soon as your payment goes through.' : 'Your request isn’t final until we confirm it with you.'}</p>
+    <p class="wiz__hint">Times shown in ${esc(S.slotsTimeZoneLabel || B.timeZoneLabel)}. ${PAY ? 'Your time is reserved as soon as your payment goes through.' : 'Your request isn’t final until we confirm it with you.'}</p>
     <div class="wiz__err" role="alert" data-err="1" hidden></div>
     <div class="wiz__actions"><span></span><button type="button" class="btn btn--ink" data-next>Continue</button></div>
   </fieldset>
