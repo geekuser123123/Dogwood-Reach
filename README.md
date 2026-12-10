@@ -48,10 +48,10 @@ Clarity Session price, length, host and guarantee are set in `site.config.mjs` â
 
 ## Design
 
-- **Palette:** slate ink `#1F2B33`, dogwood pink `#E9A0BC` (buttons, dark text), leaf green `#4E7A3F` (links), river blue `#2E5E8C` / `#A9C8E6`, cream `#FBF8F5`
+- **Palette:** evergreen `#13241D`, dogwood pink `#E7A1B0` (buttons, dark text), fern `#3F6B4E`, sage `#BFD8C4`, bark gold `#B98B3E`, cream `#FAF7F2`
 - **Type:** Fraunces (headings) and Plus Jakarta Sans (text), both self-hosted (SIL Open Font License)
 - **Width:** one 1560px content width for the header, nav and every section, so all edges line up
 - **Logo:** a quatrefoil badge with a cream dogwood blossom over a blue river reach (`src/brand.mjs`)
-- **Heroes:** background videos of Atlanta on desktop; phones get poster images. Full-width photo sections with glass cards. Sources in `docs/MEDIA.md`.
+- **UI (distinct from sister sites):** centered cinematic video heroes with a horizontal info bar, square uppercase buttons, ruled section heads, flat square cards, split closing band, light cream footer. Phones get poster images instead of video.
 
 See `docs/` for the launch checklist, media sources, Search Console and Google Business Profile steps.

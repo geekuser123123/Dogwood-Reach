@@ -135,7 +135,7 @@ export function render(page) {
 <meta name="description" content="${esc(page.description)}">
 ${page.noindex ? '<meta name="robots" content="noindex, follow">' : `<meta name="robots" content="index, follow, max-image-preview:large">\n<link rel="canonical" href="${canonical}">`}
 ${cfg.site.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(cfg.site.googleSiteVerification)}">` : ''}
-<meta name="theme-color" content="#1F2B33">
+<meta name="theme-color" content="#13241D">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(B.publicName)}">
 <meta property="og:locale" content="${cfg.site.locale}">
