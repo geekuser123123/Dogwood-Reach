@@ -785,7 +785,3 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; }
 .vhero__lead { color: #EEF3EF; }
 
 .slots__note { grid-column: 1 / -1; margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: var(--r); color: var(--text-soft); font-size: .92rem; }
-
-/* live availability: month lookup in progress */
-.is-loading .cal__day { opacity: .45; }
-.is-loading { cursor: progress; }

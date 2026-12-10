@@ -101,6 +101,10 @@ export default {
      */
     slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/get-slots-ghl',
     slotsTimeZone: 'America/New_York', // the office's time zone; times are shown in this zone
+    // Same rules as the other sites on this webhook (e.g. the Roth Academy calendar):
+    openDays: [1, 2, 4],               // Mon, Tue, Thu — the attorney's available days (0 = Sun … 6 = Sat)
+    slotsSourceTimeZone: 'America/Chicago', // the zone the n8n workflow returns times in
+    slotsWindow: ['09:30', '15:00'],   // daily window requested, in slotsSourceTimeZone
   },
   analytics: { plausibleDomain: null },
 

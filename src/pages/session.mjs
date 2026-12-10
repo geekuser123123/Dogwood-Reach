@@ -40,7 +40,7 @@ const faqs = [
 
 /** Front-end booking wizard: 1) date & time, 2) details, 3) review. No payment processing. */
 function wizard() {
-  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}"` : ''}>
+  return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}" data-slots-src-tz="${esc(S.slotsSourceTimeZone || S.slotsTimeZone || 'America/New_York')}" data-slots-window="${esc((S.slotsWindow || ['00:00', '23:59']).join('-'))}"` : ''}${Array.isArray(S.openDays) ? ` data-open-days="${S.openDays.map(Number).filter((n) => n >= 0 && n <= 6).join(',')}"` : ''}>
   <input type="hidden" name="form_name" value="clarity-session">
   <input type="hidden" name="business" value="${esc(B.publicName)}">
   <input type="hidden" name="site" value="${SITE}/">
