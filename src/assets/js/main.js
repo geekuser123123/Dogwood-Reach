@@ -125,12 +125,25 @@
     let view = new Date(first);
     let picked = null;
     const fmtLong = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    const isOpen = (d) => { const w = d.getDay(); return w > 0 && w < 6 && d > today; };
+    const weekdayOpen = (d) => { const w = d.getDay(); return w > 0 && w < 6 && d > today; };
+    // Live availability: one lookup per month; only days with real openings are enabled.
+    const months = {}; // 'YYYY-MM' -> { state: 'loading' | 'live' | 'legacy', days: { 'YYYY-MM-DD': [times] } }
+    const mKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const dKey = (d) => `${mKey(d)}-${String(d.getDate()).padStart(2, '0')}`;
+    const isOpen = (d) => {
+      const m = months[mKey(d)];
+      if (!m || m.state === 'legacy') return weekdayOpen(d);
+      if (m.state === 'loading') return false;
+      return d > today && (m.days[dKey(d)] || []).length > 0;
+    };
     const SLOTS = ['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM', '3:00 PM', '3:30 PM', '4:00 PM'];
 
     const renderCal = () => {
       monthEl.textContent = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       grid.innerHTML = '';
+      const vm = slotsUrl ? months[mKey(view)] : null;
+      if (slotsUrl && !vm) loadMonth(new Date(view));
+      grid.classList.toggle('is-loading', !!(vm && vm.state === 'loading') || (slotsUrl && !vm));
       const lead = (view.getDay() + 6) % 7;
       for (let i = 0; i < lead; i++) grid.appendChild(document.createElement('span'));
       const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
@@ -168,12 +181,51 @@
         l.append(i, s); slotsEl.appendChild(l);
       });
     };
+    const sortTimes = (arr) => [...new Set((arr || []).map(String))].sort((a, b) => toMin(a) - toMin(b));
+    const postSlots = async (body) => {
+      const res = await fetch(slotsUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      return Array.isArray(data) ? (data[0] || {}) : data;
+    };
+    const ymdOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+    const loadMonth = async (v) => {
+      const key = mKey(v);
+      if (months[key]) return;
+      months[key] = { state: 'loading', days: {} };
+      const y = v.getFullYear(); const m = v.getMonth();
+      const last = new Date(y, m + 1, 0).getDate();
+      // Two half-month lookups keep each request well inside the calendar API's date-range limit.
+      const parts = [[1, 15], [16, last]].map(([a, b]) => {
+        const fromD = ymdOf(y, m, a); const toD = ymdOf(y, m, b);
+        return postSlots({ from_time: `${fromD}T00:00:00${tzOffset(new Date(`${fromD}T12:00:00Z`))}`, to_time: `${toD}T23:59:59${tzOffset(new Date(`${toD}T12:00:00Z`))}`, month: key, timezone: slotsTz });
+      });
+      try {
+        const results = await Promise.all(parts);
+        if (results.every((r) => r && r.slotsByDate && typeof r.slotsByDate === 'object')) {
+          const days = {};
+          results.forEach((r) => Object.entries(r.slotsByDate).forEach(([day, list]) => { if (day.startsWith(key)) days[day] = sortTimes([...(days[day] || []), ...list]); }));
+          months[key] = { state: 'live', days };
+        } else months[key] = { state: 'legacy', days: {} }; // webhook doesn't send per-day data yet
+      } catch (e) { months[key] = { state: 'legacy', days: {} }; }
+      if (mKey(view) === key) {
+        if (picked && mKey(picked) === key && !isOpen(picked)) { picked = null; outDate.value = ''; slotsEl.innerHTML = ''; slotsH.textContent = 'Choose a day to see times'; }
+        renderCal();
+        if (picked && mKey(picked) === key) renderSlots();
+      }
+    };
     let slotsReq = 0;
     const renderSlots = async () => {
       slotsEl.innerHTML = '';
       if (!picked) return;
       slotsH.textContent = fmtLong(picked);
       if (!slotsUrl) { drawSlots(SLOTS); return; }
+      const cached = months[mKey(picked)];
+      if (cached && cached.state === 'live') {
+        const list = cached.days[dKey(picked)] || [];
+        if (!list.length) { note('No open times this day — please choose another day.'); return; }
+        drawSlots(list); return;
+      }
       const id = ++slotsReq;
       note('Checking available times…');
       slotsEl.setAttribute('aria-busy', 'true');
@@ -187,7 +239,7 @@
         if (!res.ok) throw new Error(res.status);
         let data = await res.json();
         if (Array.isArray(data)) data = data[0] || {};
-        const list = [...new Set((data.availableSlots || []).map(String))].sort((a, b) => toMin(a) - toMin(b));
+        const list = sortTimes(data.slotsByDate && data.slotsByDate[ymd] ? data.slotsByDate[ymd] : data.availableSlots);
         if (id !== slotsReq) return;
         slotsEl.removeAttribute('aria-busy');
         if (!list.length) { slotsEl.innerHTML = ''; note('No open times this day — please choose another day.'); return; }

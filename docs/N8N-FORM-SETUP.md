@@ -65,15 +65,26 @@ GoHighLevel calendar's free slots).
 2. Put it in `site.config.mjs` → `session.slotsWebhookUrl`, then build and deploy.
    The build adds its origin to the page's Content-Security-Policy (`connect-src`).
 
-When a visitor picks a day, the page POSTs JSON:
-`{ "from_time": "2026-12-16T00:00:00-05:00", "to_time": "2026-12-16T23:59:59-05:00", "date": "2026-12-16", "timezone": "America/New_York" }`
-and shows the times returned as `{ "availableSlots": ["9:00 AM", …] }` (sorted, duplicates removed).
+**Which days are clickable.** When the calendar opens a month, the page asks
+for that month in two half-month POSTs:
+`{ "from_time": "2026-12-01T00:00:00-05:00", "to_time": "2026-12-15T23:59:59-05:00", "month": "2026-12", "timezone": "America/New_York" }`.
+If the reply includes `slotsByDate` (`{ "2026-12-14": ["9:00 AM", …], … }`), only
+days with openings are enabled and their times come straight from that data.
+If the reply has no `slotsByDate` (older workflow), every weekday stays
+clickable and times are fetched per day as below.
+
+**Per-day lookup (older workflow).** When a visitor picks a day, the page POSTs
+`{ "from_time": "…T00:00:00-05:00", "to_time": "…T23:59:59-05:00", "date": "2026-12-16", "timezone": "America/New_York" }`
+and shows `availableSlots` (sorted, duplicates removed).
 No times → "No open times this day". Error → "couldn't load times, please call".
 Until `slotsWebhookUrl` is set, the calendar shows fixed weekday times.
 
-**Check in the workflow:**
-- The "Get GHL Free Slots" node uses `timezone: America/Chicago`. The site shows
-  **Eastern Time**, so set it to `America/New_York` (otherwise times are shown an hour early).
-- The ±3-hour padding on start/end can pull in slots from the evening before or
-  the morning after; the reshape step returns times without dates, so the page can't filter them.
+**Workflow changes needed for per-day availability** (backward compatible —
+other pages that call the same webhook keep getting `availableSlots`):
+- "Get GHL Free Slots" → `timezone` query value:
+  `{{ $json.body.timezone || 'America/Chicago' }}` (the site sends `America/New_York`).
+- "Reshape Slots" Code node: group slots by the date in each slot's timestamp and
+  return `{ availableSlots, slotsByDate, availableDays }`, keeping only `body.date`
+  (one day) or `body.month` (one month). This also removes the extra slots the
+  ±3-hour padding pulls in from neighbouring days.
 - The Webhook node must allow the site's origin (CORS "Allowed Origins": `*` or the site URL).
