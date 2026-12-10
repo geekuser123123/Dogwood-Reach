@@ -90,7 +90,7 @@ export default {
     name: 'Clarity Session',
     price: '$125',
     minutes: 15,
-    host: null, // who leads the session (role or name & credentials) — owner to confirm for Dogwood Reach
+    host: 'Session led by a licensed attorney', // owner asked to show the role, not a name
     guarantee: 'Full refund if you’re not satisfied.',
     bookingWebhookUrl: null, // n8n webhook for session requests (https), or null
   },

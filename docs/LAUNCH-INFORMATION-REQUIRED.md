@@ -21,7 +21,7 @@ Run `node build.mjs` to see what's still missing. Nothing on the site has been i
 | Item | Notes |
 |---|---|
 | **Contact form (n8n)** | Create the n8n workflow (see `docs/N8N-FORM-SETUP.md`) and put its production webhook URL in `form.webhookUrl` in `site.config.mjs`. Until then the form shows a notice and doesn't send. |
-| **Clarity Session details** | Price ($125), length (15 min) and refund guarantee were carried over from the Palmquay setup — confirm they apply to Dogwood Reach. Also give who leads the session (`session.host`, e.g. a role such as "Session led by a licensed attorney" — only if true for Dogwood Reach). |
+| **Clarity Session details** | Price ($125), length (15 min) and refund guarantee were carried over from the Palmquay setup — confirm they apply to Dogwood Reach. Session host confirmed by owner: "Session led by a licensed attorney". |
 | **Session booking webhook** | Optional n8n webhook for Clarity Session requests (`session.bookingWebhookUrl`); falls back to the main form webhook. |
 | **Register the business name** | Georgia trade name registration with the DeKalb County Clerk of Superior Court, plus the required newspaper notice. Then set `business.publicNameConfirmed: true`. Check the Georgia Corporations Division, the USPTO and Google Maps for "Dogwood Reach" conflicts first. |
 

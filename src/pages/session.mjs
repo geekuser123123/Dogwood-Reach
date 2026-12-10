@@ -159,8 +159,8 @@ ${vhero({
         <div class="host__avatar" aria-hidden="true">${icon('person')}</div>
         <div><p class="host__name">${ph(S.host, 'Session host name & credentials')}</p><p class="host__role">${esc(B.publicName)} · Atlanta</p></div>
       </div>
-      <p class="lead">Your ${esc(S.name)} is one-on-one with the Dogwood Reach team — the same people who handle plan setup, records and Form 5500-EZ preparation every day.</p>
-      <p class="fine">The session is general education about retirement plan rules. It isn’t individualized legal, tax or investment advice.</p>
+      <p class="lead">Your ${esc(S.name)} is led by a licensed attorney, working alongside the team that handles plan setup, records and Form 5500-EZ preparation every day.</p>
+      <p class="fine">The session is general education about retirement plan rules. It doesn’t create an attorney–client relationship and isn’t individualized legal, tax or investment advice.</p>
       <div class="assure">${icon('check', 'assure__icon')}<div><p class="assure__h">Our promise</p><p>${ph(S.guarantee, 'Clarity Session guarantee / refund terms')}</p></div></div>
     </div>
     <figure class="duo__media">${mediaImg('canopy', { cls: 'duo__img', label: 'Atlanta’s tree canopy' })}</figure>
