@@ -47,6 +47,12 @@ await cp(join(root, 'src/static'), out, { recursive: true });
   await writeFile(hp, csp);
 }
 
+// The workers.dev → custom-domain redirect must point at site.url.
+{
+  const w = await readFile(join(root, 'worker/index.js'), 'utf8').catch(() => '');
+  if (w && !w.includes(`const CANONICAL = '${cfg.site.url}';`)) throw new Error('worker/index.js CANONICAL must equal site.url (' + cfg.site.url + ')');
+}
+
 const h = createHash('sha256');
 for (const f of ['css/styles.css', 'js/main.js']) h.update(await readFile(join(root, 'src/assets', f)));
 const assetVersion = h.digest('hex').slice(0, 10);
