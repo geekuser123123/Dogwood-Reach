@@ -299,15 +299,18 @@
       }
       if (!payKey) { const btn = wiz.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Sending…'; return; }
       e.preventDefault();
-      if (wiz.querySelector('[name="company_website"]')?.value) return; // spam trap
-      payAndBook();
+      payAndBook().catch(() => {
+        const btn = wiz.querySelector('[data-submit]'); btn.disabled = false; btn.textContent = btn.dataset.label || btn.textContent;
+        const tel = document.querySelector('a[href^="tel:"]');
+        err(3, `Something went wrong starting the payment. Please refresh the page and try again${tel ? `, or call ${tel.textContent.trim()}` : ''}.`);
+      });
     });
     const payAndBook = async () => {
-      const btn = wiz.querySelector('[data-submit]'); const label = btn.textContent;
+      const btn = wiz.querySelector('[data-submit]'); const label = btn.dataset.label || btn.textContent; btn.dataset.label = label;
       const v = (n) => (wiz.querySelector(`[name="${n}"]`)?.value || '').trim();
       const slot = slotStart();
       if (!slot) { show(1); err(1, 'Please choose a day and time again.'); return; }
-      if (!stripe || !card) { initPay(); err(3, 'The payment form is still loading — please try again in a moment.'); return; }
+      if (!stripe || !card) { try { initPay(); } catch (x) { /* shown below */ } err(3, 'The payment form is still loading — please wait a moment and try again. If the card field doesn’t appear, refresh the page.'); return; }
       err(3, ''); setCardErr('');
       btn.disabled = true; btn.textContent = 'Processing payment…';
       const fail = (msg) => { btn.disabled = false; btn.textContent = label; err(3, msg); };

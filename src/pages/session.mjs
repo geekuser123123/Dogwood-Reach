@@ -50,7 +50,7 @@ function wizard() {
   <input type="hidden" name="site" value="${SITE}/">
   <input type="hidden" name="redirect_to" value="${SITE}/thank-you/">
   <input type="hidden" name="requested_date" data-out-date>
-  <p class="hp" aria-hidden="true"><label>Leave this field empty <input name="company_website" tabindex="-1" autocomplete="off"></label></p>
+  <p class="hp" aria-hidden="true"><label>Leave this field empty <input name="hp_ref_x" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore></label></p>
 
   <ol class="wiz__steps" aria-label="Booking steps">
     <li class="is-current" data-step-tab="1"><span>1</span>Date &amp; time</li>
