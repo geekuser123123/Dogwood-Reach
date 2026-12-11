@@ -91,17 +91,19 @@ function footer() {
   </div>
   <div class="container-wide footer__legal">${legalNote()}</div>
   <div class="container-wide footer__bottom">
-    <p>&copy; ${new Date().getFullYear()} ${esc(B.publicName)}. All rights reserved.</p>
+    <p>${credit()}</p>
     ${legalLinks()}
   </div>
 </footer>`;
 }
 
+const credit = () => `&copy; ${new Date().getFullYear()} ${esc(B.publicName).toUpperCase()} | Designed &amp; Powered by <a class="footer__credit" href="https://aireprokit.com/" target="_blank" rel="noopener">AireProKit</a>`;
+
 function footerSlim() {
   return `<footer class="footer footer--slim">
   <div class="container-wide footer__legal">${legalNote()}</div>
   <div class="container-wide footer__bottom">
-    <p>&copy; ${new Date().getFullYear()} ${esc(B.publicName)} · ${showAddress() ? `${esc(B.address.streetAddress || '')}, ${esc(B.address.addressLocality)}, ${esc(B.address.addressRegion)} ${esc(B.address.postalCode || '')} · ` : ''}${phoneHtml()}</p>
+    <p>${credit()}<br>${showAddress() ? `${esc(B.address.streetAddress || '')}, ${esc(B.address.addressLocality)}, ${esc(B.address.addressRegion)} ${esc(B.address.postalCode || '')} · ` : ''}${phoneHtml()}</p>
     ${legalLinks()}
   </div>
 </footer>`;

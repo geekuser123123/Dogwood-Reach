@@ -803,3 +803,7 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; }
 .card-el.is-invalid { border-color: #B3261E; box-shadow: 0 0 0 3px #FBE6E1; }
 .paybox__err:not([hidden]) { padding: .55rem .8rem; border-radius: var(--r); background: #FBE6E1; }
 .field--check input[aria-invalid="true"] { outline: 2px solid #B3261E; outline-offset: 2px; }
+
+/* footer credit */
+.footer .footer__bottom a.footer__credit { color: var(--palm); font-weight: 700; text-decoration: none; }
+.footer .footer__bottom a.footer__credit:hover { text-decoration: underline; }
