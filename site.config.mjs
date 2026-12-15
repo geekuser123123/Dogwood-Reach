@@ -114,6 +114,18 @@ export default {
     openDays: [1, 2, 4],               // Mon, Tue, Thu — the attorney's available days (0 = Sun … 6 = Sat)
     slotsSourceTimeZone: 'America/Chicago', // the zone the n8n workflow returns times in
     slotsWindow: ['09:30', '15:00'],   // daily window requested, in slotsSourceTimeZone
+    // n8n workflow "Manage Booking - Dogwood Reach (Tax Academy CRM)": powers /manage-booking/ (view, reschedule, cancel).
+    manageWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-crm-manage',
+    /**
+     * Hidden test page /session-crm-test/ (noindex, not linked, not in the sitemap):
+     * the same booking form wired to the Tax Academy CRM workflows and the Stripe sandbox.
+     * Empty stripePublishableKey = page not built. Remove this block after testing.
+     */
+    crmTest: {
+      slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-crm-slots',
+      bookingWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-clarity-crm',
+      stripePublishableKey: 'pk_test_51UI6ja2c0Q84dTy8JJT3865xKgK10bn2HvHDSVIzY8rFMFDHNEai9YXDRId8A37bdeET4Bgk11pWlepaxcHXwfs100LGKoYcxw', // Stripe TEST publishable key (public)
+    },
   },
   analytics: { plausibleDomain: null },
 

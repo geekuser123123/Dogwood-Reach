@@ -2,22 +2,27 @@ import { cfg, icon, faqList, faqSchema, B, esc, mediaImg, phoneHref, phoneHtml, 
 import { vhero, head, photoBand, finale } from '../ui.mjs';
 
 const S = cfg.session;
-const BOOK_URL = (() => {
-  const u = S.bookingWebhookUrl || cfg.form.webhookUrl;
+const httpsUrl = (u, name) => {
   if (!u) return null;
-  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Error('session.bookingWebhookUrl must be an https:// URL');
+  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Error(`${name} must be an https:// URL`);
   return u;
-})();
-const SLOTS_URL = (() => {
-  const u = S.slotsWebhookUrl;
-  if (!u) return null;
-  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Error('session.slotsWebhookUrl must be an https:// URL');
-  return u;
-})();
+};
+const BOOK_URL_MAIN = httpsUrl(S.bookingWebhookUrl || cfg.form.webhookUrl, 'session.bookingWebhookUrl');
+const SLOTS_URL_MAIN = httpsUrl(S.slotsWebhookUrl, 'session.slotsWebhookUrl');
+const KEY_RE = /^pk_(live|test)_[A-Za-z0-9]+$/;
 
-const PAY = S.payment && S.payment.stripePublishableKey && BOOK_URL ? S.payment : null;
-if (PAY && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(PAY.stripePublishableKey)) throw new Error('session.payment.stripePublishableKey must be a Stripe publishable key');
-const payAmount = () => (PAY ? `$${(PAY.amountCents / 100).toFixed(2)}` : '');
+const PAY_MAIN = S.payment && S.payment.stripePublishableKey && BOOK_URL_MAIN ? S.payment : null;
+if (PAY_MAIN && !KEY_RE.test(PAY_MAIN.stripePublishableKey)) throw new Error('session.payment.stripePublishableKey must be a Stripe publishable key');
+const payAmount = () => (PAY_MAIN ? `$${(PAY_MAIN.amountCents / 100).toFixed(2)}` : '');
+
+// Hidden test copy of the booking form (Tax Academy CRM workflows + Stripe sandbox). Not linked, not indexed.
+const T = S.crmTest && S.crmTest.stripePublishableKey ? S.crmTest : null;
+if (T && !/^pk_test_[A-Za-z0-9]+$/.test(T.stripePublishableKey)) throw new Error('session.crmTest.stripePublishableKey must be a Stripe TEST publishable key (pk_test_…)');
+const TEST = T ? {
+  book: httpsUrl(T.bookingWebhookUrl, 'session.crmTest.bookingWebhookUrl'),
+  slots: httpsUrl(T.slotsWebhookUrl, 'session.crmTest.slotsWebhookUrl'),
+  pay: { ...S.payment, stripePublishableKey: T.stripePublishableKey },
+} : null;
 
 const len = () => (S.minutes ? `${esc(S.minutes)}-minute` : ph(null, 'Clarity Session length (minutes)'));
 const price = () => ph(S.price, 'Clarity Session price');
@@ -42,8 +47,11 @@ const faqs = [
   { q: 'Can I reschedule?', a: `<p>Yes — call ${phoneHtml()} during business hours and we’ll find a new time.</p>` },
 ];
 
-/** Front-end booking wizard: 1) date & time, 2) details, 3) review. No payment processing. */
-function wizard() {
+/** Front-end booking wizard: 1) date & time, 2) details, 3) review & pay. Options swap the webhooks/key (hidden test page). */
+function wizard(o = {}) {
+  const BOOK_URL = o.book || BOOK_URL_MAIN;
+  const SLOTS_URL = o.slots || SLOTS_URL_MAIN;
+  const PAY = o.pay || PAY_MAIN;
   return `<form class="wiz" name="clarity-session" method="POST" action="${esc(BOOK_URL || '#')}" novalidate data-wizard${BOOK_URL ? '' : ' data-form-disabled'}${SLOTS_URL ? ` data-slots-url="${esc(SLOTS_URL)}" data-slots-tz="${esc(S.slotsTimeZone || 'America/New_York')}" data-slots-src-tz="${esc(S.slotsSourceTimeZone || S.slotsTimeZone || 'America/New_York')}" data-slots-window="${esc((S.slotsWindow || ['00:00', '23:59']).join('-'))}"` : ''}${Array.isArray(S.openDays) ? ` data-open-days="${S.openDays.map(Number).filter((n) => n >= 0 && n <= 6).join(',')}"` : ''}${PAY ? ` data-pay-key="${esc(PAY.stripePublishableKey)}" data-pay-amount="${Number(PAY.amountCents)}" data-pay-minutes="${Number(S.minutes) || 15}" data-pay-processor="${esc(PAY.processorName)}" data-business="${esc(B.publicName)}"` : ''}>
   <input type="hidden" name="form_name" value="clarity-session">
   <input type="hidden" name="business" value="${esc(B.publicName)}">
@@ -217,3 +225,24 @@ ${vhero({
 ${finale({ image: 'dusk', kicker: `${esc(S.name)}`, title: 'Clarity is one conversation away.', text: 'Pick a time that works for you. We’ll take it from there.', primary: { href: '#book', text: 'Book your session' } })}
 `,
 };
+
+/** Hidden test page: same booking form, wired to the Tax Academy CRM workflows and the Stripe sandbox. */
+export const sessionCrmTest = TEST ? {
+  path: '/session-crm-test/',
+  title: `Booking Test (CRM) | ${B.publicName}`,
+  description: `Internal test page for ${B.publicName} bookings. Not for public use.`,
+  noindex: true,
+  standalone: true,
+  bodyClass: 'is-session',
+  body: () => `
+<section class="section section--sand" id="book" aria-labelledby="book-h">
+  <div class="container-wide book">
+    <div class="book__intro">
+      ${head({ kicker: 'Internal test', title: 'Booking test — Tax Academy CRM', id: 'book-h' })}
+      <p><strong>Stripe sandbox:</strong> no real money moves. Use card <strong>4242 4242 4242 4242</strong>, any future date, any CVC and ZIP.</p>
+      <p>Times come from the CRM; the booking is saved in the CRM. The public booking page is not affected.</p>
+    </div>
+    ${wizard(TEST)}
+  </div>
+</section>`,
+} : null;

@@ -40,14 +40,14 @@ function header(path, overlay) {
 }
 
 /** Minimal header for the standalone session landing page. */
-function headerSlim() {
+function headerSlim(bookHref = '#book') {
   return `<a class="skip" href="#main">Skip to main content</a>
 <header class="header header--overlay header--slim" data-header>
   <div class="container-wide header__inner">
     ${logo('dr-h')}
     <div class="slim__right">
       ${B.phone ? `<a class="nav__phone nav__phone--light" href="${phoneHref()}">${icon('phone')}<span>${esc(B.phone)}</span></a>` : ''}
-      <a class="btn btn--mango btn--sm" href="#book">Book<span class="slim__now"> now</span></a>
+      <a class="btn btn--mango btn--sm" href="${esc(bookHref)}">Book<span class="slim__now"> now</span></a>
     </div>
   </div>
 </header>`;
@@ -158,7 +158,7 @@ ${cfg.site.googleSiteVerification ? `<meta name="google-site-verification" conte
 ${cfg.analytics.plausibleDomain ? `<script defer data-domain="${esc(cfg.analytics.plausibleDomain)}" src="https://plausible.io/js/script.js"></script>` : ''}
 </head>
 <body class="${page.bodyClass || ''}">
-${page.standalone ? headerSlim() : header(page.path, page.overlay !== false)}
+${page.standalone ? headerSlim(page.bookHref) : header(page.path, page.overlay !== false)}
 <main id="main" tabindex="-1">
 ${page.body}
 </main>

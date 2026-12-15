@@ -199,6 +199,7 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ from_time: `${ymd}T${winFrom}:00${srcOff}`, to_time: `${ymd}T${winTo}:00${srcOff}`, timezone: srcTz }),
         });
+        if (res.status === 429) { if (id !== slotsReq) return; slotsEl.removeAttribute('aria-busy'); slotsEl.innerHTML = ''; note('Too many requests. Please wait a minute and try again.'); return; }
         if (!res.ok) throw new Error(res.status);
         let data = await res.json();
         if (Array.isArray(data)) data = data[0] || {};
@@ -331,7 +332,7 @@
           attribution: { last_touch: utm() },
         };
         const res = await fetch(wiz.getAttribute('action'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        if (!res.ok) throw new Error('server');
+        if (!res.ok && res.status !== 429) throw new Error('server'); // 429 = rate limited; its message is shown below
         let data = await res.json().catch(() => ({}));
         if (Array.isArray(data)) data = data[0] || {};
         if (data.success === true || data.confirmed === true || data.status === 'success') {
@@ -355,5 +356,150 @@
         fail(`We couldn’t complete your booking right now. Please try again${tel ? ` or call ${tel.textContent.trim()}` : ''}.`);
       }
     };
+  }
+
+  // Manage booking (/manage-booking/#t=<token>): view, reschedule or cancel through the n8n workflow.
+  const mb = document.querySelector('[data-manage]');
+  if (mb) {
+    const $m = (s) => mb.querySelector(s);
+    const url = mb.dataset.manageUrl;
+    const openDays = (mb.dataset.openDays || '1,2,3,4,5').split(',').map(Number);
+    const token = (new URLSearchParams(location.hash.slice(1)).get('t') || '').trim();
+    const tel = document.querySelector('a[href^="tel:"]');
+    const orCall = tel ? ` or call ${tel.textContent.trim()}` : '';
+    const errEl = $m('[data-mb-err]');
+    const setErr = (m) => { errEl.textContent = m || ''; errEl.hidden = !m; if (m) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const parts = { view: $m('[data-mb-view]'), pick: $m('[data-mb-pick]'), cancel: $m('[data-mb-cancelbox]'), done: $m('[data-mb-done]') };
+    // Move focus to the new heading only after the visitor acts (not on first load), for screen readers.
+    const showPart = (k, focus = true) => {
+      $m('[data-mb-loading]').hidden = true;
+      Object.entries(parts).forEach(([n, el]) => { el.hidden = n !== k; });
+      const h = parts[k].querySelector('h2');
+      if (h && focus) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      if (focus) mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const fail = (m) => { $m('[data-mb-loading]').hidden = true; setErr(m); };
+    const call = async (body) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, ...body }) });
+      if (!r.ok && r.status !== 429) throw new Error('server'); // 429 = rate limited; shown via d.message
+      let d = await r.json(); if (Array.isArray(d)) d = d[0] || {};
+      return d || {};
+    };
+    let current = null;
+    const whenText = (b) => `${b.date} at ${b.time} (${b.tz})`;
+    const tz = mb.dataset.tz || 'America/Chicago';
+    const part = (iso, opts) => { try { return new Intl.DateTimeFormat('en-US', { timeZone: tz, ...opts }).format(new Date(iso)); } catch (e) { return ''; } };
+    const render = (d, focus = false) => {
+      current = d;
+      const b = d.booking;
+      const set = (sel, v) => { $m(sel).textContent = v; };
+      set('[data-mb-dow]', part(b.start, { weekday: 'short' }) || b.date.slice(0, 3));
+      set('[data-mb-dnum]', part(b.start, { day: 'numeric' }));
+      set('[data-mb-mon]', part(b.start, { month: 'short' }));
+      set('[data-mb-time]', b.time);
+      set('[data-mb-long]', b.date);
+      const cancelled = b.status === 'Cancelled';
+      const st = $m('[data-mb-status]'); st.textContent = cancelled ? 'Cancelled' : 'Confirmed'; st.classList.toggle('is-cancelled', cancelled);
+      const note = d.message || (d.closes_label ? `You can reschedule or cancel online until ${d.closes_label}.` : '');
+      set('[data-mb-note-text]', note); $m('[data-mb-note]').hidden = !note;
+      $m('[data-mb-resched]').hidden = !d.can_reschedule;
+      $m('[data-mb-cancel]').hidden = !d.can_cancel;
+      $m('[data-mb-actions]').hidden = !d.can_reschedule && !d.can_cancel;
+      set('[data-mb-current]', whenText(b));
+      showPart('view', focus);
+    };
+    const load = async () => {
+      if (!token) { fail(`This link is incomplete. Please use the “Cancel or reschedule” button in your confirmation email${orCall}.`); return; }
+      try { const d = await call({ action: 'view' }); if (!d.ok || !d.booking) { fail(d.message || 'We couldn’t find this booking.'); return; } render(d); }
+      catch (e) { fail(`We couldn’t load your booking right now. Please refresh the page${orCall}.`); }
+    };
+
+    const grid = $m('[data-cal-grid]'); const monthEl = $m('[data-cal-month]'); const slotsEl = $m('[data-slots]'); const slotsH = $m('[data-slots-h]');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    let view = new Date(firstMonth); let picked = null; let req = 0;
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmtLong = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const slotNote = (t) => { slotsEl.innerHTML = ''; const p = document.createElement('p'); p.className = 'slots__note'; p.textContent = t; slotsEl.appendChild(p); };
+    const renderCal = () => {
+      monthEl.textContent = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+      for (let i = 0; i < (view.getDay() + 6) % 7; i++) grid.appendChild(document.createElement('span'));
+      const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (let n = 1; n <= days; n++) {
+        const d = new Date(view.getFullYear(), view.getMonth(), n);
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'cal__day'; b.textContent = String(n); b.setAttribute('aria-label', fmtLong(d));
+        if (!(openDays.includes(d.getDay()) && d >= today)) b.disabled = true;
+        const on = picked && d.getTime() === picked.getTime();
+        b.classList.toggle('is-picked', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.addEventListener('click', () => { picked = d; setErr(''); renderCal(); renderSlots(); });
+        grid.appendChild(b);
+      }
+      $m('[data-cal-prev]').disabled = view <= firstMonth;
+      $m('[data-cal-next]').disabled = (view.getFullYear() - firstMonth.getFullYear()) * 12 + view.getMonth() - firstMonth.getMonth() >= 2;
+    };
+    const renderSlots = async () => {
+      if (!picked) return;
+      slotsH.textContent = fmtLong(picked);
+      const id = ++req;
+      slotNote('Checking available times…');
+      const ymd = `${picked.getFullYear()}-${pad(picked.getMonth() + 1)}-${pad(picked.getDate())}`;
+      try {
+        const d = await call({ action: 'slots', from_time: `${ymd}T12:00:00Z` });
+        if (id !== req) return;
+        if (!d.ok) { slotNote(d.message || 'Times aren’t available right now.'); return; }
+        if (!d.slots || !d.slots.length) { slotNote('No open times this day — please choose another day.'); return; }
+        slotsEl.innerHTML = '';
+        d.slots.forEach((s) => {
+          const l = document.createElement('label'); l.className = 'slot';
+          const i = document.createElement('input'); i.type = 'radio'; i.name = 'new_time'; i.value = s.start;
+          const t = document.createElement('span'); t.textContent = s.label;
+          l.append(i, t); slotsEl.appendChild(l);
+        });
+      } catch (e) { if (id === req) slotNote(`We couldn’t load open times right now. Please try again${orCall}.`); }
+    };
+    $m('[data-cal-prev]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
+    $m('[data-cal-next]').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
+
+    const busy = (btn, on, txt) => { if (on) { btn.dataset.label = btn.textContent; btn.textContent = txt; } else if (btn.dataset.label) btn.textContent = btn.dataset.label; btn.disabled = on; };
+    const done = (h, p, more) => {
+      $m('[data-mb-done-h]').textContent = h; $m('[data-mb-done-p]').textContent = p;
+      const m = $m('[data-mb-done-more]'); m.textContent = '';
+      if (more) m.append(...more);
+      showPart('done'); parts.done.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const openPicker = () => { setErr(''); picked = null; slotsEl.innerHTML = ''; slotsH.textContent = 'Choose a day to see times'; renderCal(); showPart('pick'); };
+    $m('[data-mb-resched]').addEventListener('click', openPicker);
+    $m('[data-mb-switch]').addEventListener('click', openPicker);
+    $m('[data-mb-cancel]').addEventListener('click', () => { setErr(''); $m('[data-mb-cancel-when]').textContent = `Your session on ${whenText(current.booking)} will be cancelled and the time released.`; showPart('cancel'); });
+    mb.querySelectorAll('[data-mb-back]').forEach((b) => b.addEventListener('click', () => { setErr(''); showPart('view'); }));
+    $m('[data-mb-confirm]').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; const sel = slotsEl.querySelector('input:checked');
+      if (!picked || !sel) { setErr(!picked ? 'Please choose a day.' : 'Please choose a time.'); return; }
+      setErr(''); busy(btn, true, 'Saving…');
+      try {
+        const d = await call({ action: 'reschedule', start_time: sel.value });
+        busy(btn, false);
+        if (d.ok && d.booking) { done('Your session has been moved.', `New time: ${whenText(d.booking)}.`, ['We’ve emailed you the updated details.']); return; }
+        setErr(d.message || 'We couldn’t change your booking.');
+        if (d.code === 'SLOT_TAKEN') renderSlots();
+      } catch (x) { busy(btn, false); setErr(`We couldn’t change your booking right now. Please try again${orCall}.`); }
+    });
+    $m('[data-mb-cancel-go]').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; setErr(''); busy(btn, true, 'Cancelling…');
+      try {
+        const d = await call({ action: 'cancel', reason: ($m('[data-mb-reason]').value || '').trim() });
+        busy(btn, false);
+        if (d.ok) {
+          const a = document.createElement('a'); a.href = '/clarity-session/#book'; a.textContent = 'Book a new time';
+          done('Your session has been cancelled.', `${whenText(current.booking)} is no longer booked.`, [d.already ? '' : 'We’ve emailed you a confirmation. ', a, ' whenever you’re ready.']);
+          return;
+        }
+        setErr(d.message || 'We couldn’t cancel your booking.');
+      } catch (x) { busy(btn, false); setErr(`We couldn’t cancel your booking right now. Please try again${orCall}.`); }
+    });
+    window.addEventListener('hashchange', () => location.reload());
+    load();
   }
 })();
