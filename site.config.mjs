@@ -83,7 +83,6 @@ export default {
   /**
    * Dogwood Reach Clarity Session — paid one-on-one planning call (front end only).
    * null = not decided yet → a marked placeholder shows on the page.
-   * Payments are NOT connected; the booking wizard sends a request only.
    * Price, length and guarantee carried over from the owner's Palmquay setup — confirm for Dogwood Reach.
    */
   session: {
@@ -92,9 +91,8 @@ export default {
     minutes: 15,
     host: 'Session led by a licensed attorney', // owner asked to show the role, not a name
     guarantee: 'Full refund if you’re not satisfied.',
-    // n8n workflow "Clarity Session - Dogwood Reach (GHL)": books the GHL appointment, charges the card, sends emails.
-    // Live once that workflow is imported into n8n and set Active.
-    bookingWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-clarity-ghl',
+    // n8n workflow "Clarity Session - Dogwood Reach (Tax Academy CRM)": holds the card, books in the CRM, captures the payment, sends emails.
+    bookingWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-clarity-crm',
     // Card payment (Stripe Elements). Payments go to the Roth Academy Stripe account; the page says so under the card field.
     payment: {
       stripePublishableKey: 'pk_live_51UI6jT2eiso8i6zsDPPGW72Fkv3WuLxmNuhVmSulZSfksut4TlmHARwr5z2MybVM7RtuxtZR4bAUCdIpGMPPiIyN005Ld2TTyN', // public key, safe in the page
@@ -102,30 +100,18 @@ export default {
       processorName: 'Roth Academy', // the name that charges the card
     },
     /**
-     * Live availability — n8n workflow "Check Slots GHL" (Webhook path: get-slots-ghl).
-     * Production URL, e.g. https://<your-n8n-host>/webhook/get-slots-ghl. null = fixed weekday times.
-     * The wizard POSTs { from_time, to_time, date, timezone } for the picked day and
-     * expects { availableSlots: ["9:00 AM", …] } back.
+     * Live availability — n8n workflow "Clarity Session Times - Dogwood Reach (Tax Academy CRM)" (times come from the staff's hours in the CRM).
+     * The wizard POSTs { from_time, to_time, timezone } for the picked day and expects { availableSlots: ["9:00 AM", …] } back.
      */
-    slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/get-slots-ghl',
+    slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-crm-slots',
     slotsTimeZone: 'America/Chicago', // booking times are shown in the attorney's zone (Central), like the Roth Academy page
     slotsTimeZoneLabel: 'Central Time',
     // Same rules as the other sites on this webhook (e.g. the Roth Academy calendar):
     openDays: [1, 2, 4],               // Mon, Tue, Thu — the attorney's available days (0 = Sun … 6 = Sat)
     slotsSourceTimeZone: 'America/Chicago', // the zone the n8n workflow returns times in
-    slotsWindow: ['09:30', '15:00'],   // daily window requested, in slotsSourceTimeZone
+    slotsWindow: ['09:00', '15:00'],   // daily window requested, in slotsSourceTimeZone
     // n8n workflow "Manage Booking - Dogwood Reach (Tax Academy CRM)": powers /manage-booking/ (view, reschedule, cancel).
     manageWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-crm-manage',
-    /**
-     * Hidden test page /session-crm-test/ (noindex, not linked, not in the sitemap):
-     * the same booking form wired to the Tax Academy CRM workflows and the Stripe sandbox.
-     * Empty stripePublishableKey = page not built. Remove this block after testing.
-     */
-    crmTest: {
-      slotsWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-crm-slots',
-      bookingWebhookUrl: 'https://n8n.coreautomations.org/webhook/dogwood-clarity-crm',
-      stripePublishableKey: 'pk_test_51UI6ja2c0Q84dTy8JJT3865xKgK10bn2HvHDSVIzY8rFMFDHNEai9YXDRId8A37bdeET4Bgk11pWlepaxcHXwfs100LGKoYcxw', // Stripe TEST publishable key (public)
-    },
   },
   analytics: { plausibleDomain: null },
 
